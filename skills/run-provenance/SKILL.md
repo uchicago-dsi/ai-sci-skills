@@ -18,6 +18,15 @@ Use three tiers so iteration stays fast without weakening durable evidence.
    provenance artifact. A read-only diagnostic that consumes immutable inputs and
    writes nothing anything else will consume is this tier by default; it needs no
    deliberation about which tier applies.
+
+   Write this tier's files into the expiring scratch directory that
+   `dir=$(agent-scratch <slug>)` creates, `$AGENT_SCRATCH_BASE/<project>/agent_scratch/<slug>`,
+   where a nightly sweep deletes any entry untouched for 14 days. Do not put it in
+   the repository or beside durable outputs, where it outlives its purpose and a
+   later reader cannot tell it from evidence. Anything that turns out to be
+   needed downstream moves to a real run directory, with its README, before it
+   expires. If `agent-scratch` reports that no base is set on this cluster, ask
+   rather than choosing a directory.
 2. **Exploratory scheduled smokes.** Uncommitted code is allowed when the run root
    automatically records the full base commit SHA, exact command, config hash,
    environment identity, immutable data/parent hashes, working-tree status, and an
@@ -45,9 +54,106 @@ Before re-preparing a provenance-hashed run after an owner change, inspect its
 existing-artifact policy and either archive the prior immutable result or choose a
 new semantic run slug before resubmission.
 
+## Version Every Record That Binds A Changed Schema
+
+When an artifact's schema changes, every record that binds that artifact changes
+version with it: the pointer, the parent binding, the handoff, any `*_parent` or
+`*_publication` record whose admission reads the changed fields. A reader decides
+between "current: admit and reuse" and "superseded: keep as evidence, reuse
+nothing" from the binding's own version, not by opening the payload. If the
+binding keeps its old version while the payload moves, an old artifact claims to
+be current and fails the new check deep inside a consumer, long after the change,
+in a command that never touched that code.
+
+In one case, three constants versioned one inventory: roster, reducer, and the
+parent binding. A commit bumped the first two and missed the third. Four days
+later, an unrelated admission run failed at startup on a stored pointer to an
+inventory from before the bump.
+
+When bumping a schema:
+
+- `rg` every constant and literal carrying the old version string, and every
+  function that constructs or admits a record of that family. Bump them together
+  in one commit.
+- Register the previous binding version with whatever authenticates superseded
+  records. Every stored pointer to the old artifact then resolves as retained
+  evidence instead of raising.
+- Separate producers from readers. A producer or resumer admits only the
+  current version, so it never adopts old records into a new artifact. A
+  read-only consumer that must see frozen artifacts (a duplicate screen, a
+  comparison, a replay) admits every earlier version whose layout it can read. In
+  a second case, a bump that only changed how inputs were discovered left every
+  registered exam unreadable to the screen that compares new arrivals against
+  them.
+- Before calling the bump done, open one real stored record of the old version
+  through the live reader and confirm it lands in the superseded branch, or is
+  read, as intended.
+
+## Keep Each Experiment In One Output Directory
+
+Choose one canonical output directory per experiment before launch. Keep its
+config, provenance, logs, checkpoints, metrics, training/validation curves and QC
+there, using subdirectories as needed. Asynchronous validation, QC workers,
+retries and later galleries write into the owning experiment's directory; a
+separate scheduler or coordinator does not create a separate scientific output
+root. Reference shared source data, reusable caches and parent experiments rather
+than copying them into every run.
+
+Bind this directory explicitly in the launcher and all worker requests. Keep
+curves and QC at stable, discoverable paths under it, and list those paths in the
+run README. Check the actual artifacts before reporting them available; an empty
+directory or pending request is not completed QC. Every experiment update must
+include a clickable absolute link to this directory so Anna can inspect it
+independently. Preserve frozen historical artifacts; apply layout changes to new
+work without rewriting a live run's recorded paths.
+
+Make the experiment root the entry point for finding its artifacts. Keep the
+root README concise, with a small map to the config, reproduction records,
+results, curves, checkpoints and QC, and label pending outputs explicitly. Use
+Markdown when prose is useful; JSON/CSV, figures and galleries can remain in
+their natural formats. Do not create a separate Markdown report for every worker
+or artifact merely to satisfy discoverability.
+
+Keep one canonical plot per scientific question, refreshed in place. Do not
+duplicate the same learning curve across trainer and evaluator directories;
+`training-run-hygiene` defines the combined training-and-validation figure.
+
+In saved Markdown, use links relative to that Markdown file's directory, including
+for outputs outside the repository. Verify local targets resolve from that
+location. Leading-slash filesystem paths do not reliably open in VS Code Markdown
+preview; reserve absolute clickable file links for chat. When the target is on
+another host or unavailable locally, give its host and copyable path rather than
+implying a working local link. Generated READMEs must follow this convention in
+their producer, not through hand edits to generated files.
+
 ## Write A README That Says How To Remake The Output
 
-Every new output/run directory needs a launcher-written `README.md` before it is
+For every new experiment, including exploratory scheduled smokes, automatically
+write a reproduction bundle into its canonical output directory before execution:
+
+- `README.md`: the hypothesis and changed settings; input/parent and split
+  identities; exact environment setup, checkout, launch, resume and evaluation
+  commands; resource requirements; and paths to checkpoints, metrics, curves and
+  QC. Give enough information to reproduce the experiment without chat or shell
+  history, including seeds, preprocessing and fixed readout settings through the
+  saved configuration.
+- A copy of the complete effective configuration actually used, plus its digest;
+  a hash or a link to a mutable source configuration alone is insufficient.
+- Git records from the execution checkout: full commit SHA, branch or detached
+  state, `git status --short --branch --untracked-files=all`, submodule revisions
+  when relevant, and staged/unstaged diffs. For permitted dirty exploratory runs,
+  also snapshot every untracked file that execution depends on. An empty diff
+  and clean status are meaningful records, not reasons to omit these files.
+- The resolved environment path, Python and dependency versions (or immutable
+  container digest), input manifest digests, exact command and scheduler receipts.
+
+Capture these automatically at submission, verify their bindings at execution,
+and preserve the original records on resume; append attempt-specific records
+rather than replacing the original provenance. Keep credentials and PHI out of
+the bundle. This requirement applies going forward; do not retrofit historical
+experiments. Developer checks above remain exempt.
+
+Every new experiment root needs a launcher-written `README.md` before it is
 reported ready, recording the differentiator, launcher, config snapshot, queue/job
 IDs, run/fold paths, environment, commit, dirty-state summary, and important
 results. Capture provenance on the submitting host and pass it into jobs whose
@@ -74,13 +180,26 @@ hand, so it cannot drift from what it describes, and write it from the first uni
 of work rather than only from a reducer, so an interrupted run is still documented.
 A cache or export nobody can rebuild is one nobody can trust.
 
-Scale this to what the artifact is for. The full form is owed by anything that
-could become a parent, a reusable cache, an export, or decision-grade evidence. A
-disposable probe whose whole output is a log, and which one printed command
-regenerates, owes the command, the commit, and what it measured, and nothing else:
-input digests exist so a later reader can tell whether an input moved, and there is
-no later reader for an artifact nobody will consume. When in doubt, write the full
-form — a probe is sometimes promoted, and the long form costs minutes.
+A cache's README also declares how large it may grow, on a line of its own such as
+`Size cap: 2 TiB`, and the code that fills it stops or evicts before passing that
+size. A cache that writes on every miss with no cap grows until the storage quota
+stops it, and then every job sharing that quota fails, not only the cache's own.
+Two feature caches once grew 477 GiB an hour this way and came within two hours
+of filling a shared scratch quota. Storage scanners can find a cache that
+declares no cap by that line's absence.
+
+A generated README is rewritten every time its generator runs, so anything written
+into it by hand is lost on the next re-render, silently and with exit 0. Either the
+generator writes the results itself, from the run's own summary files, or hand-added
+interpretation goes in a separate file (`NOTES.md`) that no producer ever writes.
+Never append to a generated README by hand. A figure re-render that rewrote a
+README erased its results section, and nobody noticed until the numbers were needed.
+
+Scale the README's detail to what the artifact is for, while retaining the
+reproduction bundle for every experiment. Developer checks remain exempt. A
+reusable cache, export or decision-grade artifact needs enough schema and input
+detail for its next consumer to rebuild and interpret it; a disposable mechanics
+check needs only its command, commit and what it measured.
 
 ## Freeze A Checkout By Execution Pin, Not For Its Lifetime
 
@@ -120,3 +239,12 @@ check.
   commit, or archive. Reassess retained work when its stated use ends.
 - Do not rewrite or forcibly purge history merely to remove obsolete working copies
   or references.
+- Delete a failed run's output root once the run that replaces it has passed, without
+  asking: a root built from a broken mapping, a wrong config or a failed check carries
+  no evidence the passing run lacks, and keeping it beside the good one leaves a later
+  reader to work out which is real. Look first: confirm the failure is recorded (its
+  check output, the notebook or commit message saying why it failed), that nothing
+  live reads from the root, and that it holds no shared model or input a passing run
+  links to. Then delete it, one root per command, and log the deletion where the
+  failure is recorded. A root kept as evidence of the failure itself — a negative
+  result someone will cite — is not a failed run and stays.

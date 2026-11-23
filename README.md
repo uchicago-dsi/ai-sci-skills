@@ -2,7 +2,10 @@
 
 Reusable skills for AI-assisted scientific research.
 
-Coding agents lose context across sessions, trust results they shouldn't, and propose sweeps when a single diagnostic run would suffice. These skills encode recurring workflows and judgment calls so they don't have to be re-taught every session.
+Coding agents lose context across sessions, trust results they shouldn't, and
+propose sweeps when a single diagnostic run would do. These skills write down
+the recurring workflows and judgment calls once, so nobody has to re-teach them
+every session.
 
 Each skill is intentionally compact. The shared versions encode decision rules and workflows that generalize across projects, while cluster-specific, lab-specific, and repo-specific facts stay in local policy files.
 
@@ -45,94 +48,110 @@ state that tells a peer whether a question has actually been picked up.
 long job finishes rather than having an agent poll for it. That skill ships
 `bin/await-notify` and `bin/await-event` for harnesses without built-in
 background notification; Claude Code has its own and does not need them.
+Each skill is a folder holding a `SKILL.md`, the layout that Claude Code, Codex,
+Cursor and Gemini CLI all read. The skills carry decision rules and workflows
+that hold across projects; facts about one cluster, lab or repository stay in
+that project's own notes (see [Adapting to a project](#adapting-to-a-project)).
 
 ## Installation
 
-These skills use the common `SKILL.md` folder layout supported by several local coding and research agents (Cursor, Claude Code, Codex, Gemini CLI). Install them by copying or symlinking the skill folders into your agent's skills directory.
+Ask your coding agent to do it:
 
-### 1. Clone the repository
-
-```bash
-# HTTPS
-git clone https://github.com/uchicago-dsi/ai-sci-skills.git ~/ai-sci-skills
-
-# or SSH
-git clone git@github.com:uchicago-dsi/ai-sci-skills.git ~/ai-sci-skills
+```
+Install the skills from https://github.com/uchicago-dsi/ai-sci-skills for
+yourself, following its INSTALL.md.
 ```
 
-### 2. Choose a skills directory
+To install only some of them, name them: add "only slurm and sensemaking" to
+the prompt, and the agent installs those skills and nothing else.
+[`INSTALL.md`](INSTALL.md) tells the agent where skills go, installs each
+chosen skill with its own commands and helper agents (as plugins, for Claude
+Code), finishes the setup of the few skills that need more, and asks before
+changing your shell profile, scheduled jobs or agent settings. Restart the
+agent session afterwards.
 
-You can install globally (available everywhere) or per-project (scoped to one repo).
+To install by hand, follow [`INSTALL.md`](INSTALL.md) yourself.
 
-**Global directories:**
+## Skills
 
-| Tool | Directory |
-| --- | --- |
-| Cursor | `~/.cursor/skills/` |
-| Claude Code | `~/.claude/skills/` |
-| Codex | `~/.codex/skills/` |
-| Gemini CLI | `~/.gemini/skills/` |
+Each name links to the skill's folder.
 
-**Project-level directories:**
+### Designing and judging experiments
 
-| Tool | Directory |
-| --- | --- |
-| Cursor | `.cursor/skills/` |
-| Claude Code | `.claude/skills/` |
-| Codex | `.codex/skills/` |
-| Gemini CLI | `.gemini/skills/` |
+- **[experiment-design](skills/experiment-design/)**: propose the smallest
+  experiment that changes a decision.
+- **[decision-gates](skills/decision-gates/)**: separate a scientific threshold
+  that decides promotion or stopping, which needs explicit approval, from a
+  mechanical check the agent can set itself.
+- **[leakage-and-splits](skills/leakage-and-splits/)**: keep held-out data held
+  out: split by whole source groups, count independent units, and check whether
+  a split was already used for fitting.
+- **[sensemaking](skills/sensemaking/)**: check whether a finding makes sense
+  before trusting it.
+- **[skeptical-labmate](skills/skeptical-labmate/)**: stress-test claims,
+  baselines and follow-up plans.
+- **[training-audit](skills/training-audit/)**: diagnose early validation
+  decline and choose controlled optimization checks.
+- **[training-run-hygiene](skills/training-run-hygiene/)**: keep a training run
+  visible and recoverable: scale-free loss histories, validation curves, early
+  stopping, and health checks on the full cohort.
 
-If your tool supports both, global is usually the easiest default.
+### Running work on a cluster
 
-### 3. Copy or symlink
+- **[slurm](skills/slurm/)**: submit, inspect and debug Slurm jobs without
+  mixing scheduler problems with runtime failures.
+- **[job-babysitting](skills/job-babysitting/)**: classify job health and choose
+  the next action.
+- **[run-provenance](skills/run-provenance/)**: decide how much provenance a run
+  owes, record it before the first expensive step, and write a README that says
+  how to remake the output.
+- **[quota-saving-mode](skills/quota-saving-mode/)**: cut the model requests
+  spent on polling, waiting and status chatter.
+- **[bounded-auto-loop](skills/bounded-auto-loop/)**: run a short autonomous
+  loop with a fixed budget and stop rule.
+- **[rut-breaker](skills/rut-breaker/)**: detect low-yield loops and force a
+  better reset move.
 
-```bash
-SKILLS_DIR=/path/to/your/skills-directory
-mkdir -p "$SKILLS_DIR"
-```
+### Keeping records
 
-**Copy** (stable snapshot):
+- **[lab-notebook](skills/lab-notebook/)**: keep records restartable and
+  auditable.
+- **[handoff](skills/handoff/)**: create restart-ready session handoffs.
 
-```bash
-cp -R ~/ai-sci-skills/skills/* "$SKILLS_DIR"/
-```
+### Writing code
 
-**Symlink** (edits in the repo take effect immediately):
+- **[research-code-parsimony](skills/research-code-parsimony/)**: reuse existing
+  owners and cut over cleanly instead of growing code.
+- **[maintenance-pass](skills/maintenance-pass/)**: trim dead code, vestiges and
+  duplication without churn.
+- **[shared-checkout-git](skills/shared-checkout-git/)**: stage and commit
+  safely when several agents or people share one working tree.
 
-```bash
-for d in ~/ai-sci-skills/skills/*; do
-  ln -sfn "$d" "$SKILLS_DIR/$(basename "$d")"
-done
-```
+### Coordinating agents
 
-After installing, restart the agent session if your client caches the available skills list.
+- **[mission-control](skills/mission-control/)**: coordinate workers, reconcile
+  steering, and intervene before directions become stale.
+- **[agentcomm](skills/agentcomm/)**: let agents coordinate with each other
+  through a shared mailbox.
+- **[claude-code-worker](skills/claude-code-worker/)**: let an agent that is not
+  Claude Code, such as Codex, hand a task to Claude Code in an isolated worktree
+  and continue that session later. Claude Code itself uses its own subagents for
+  this.
 
-<details>
-<summary>Full examples for each tool</summary>
+### Writing for people
 
-```bash
-# Cursor
-mkdir -p ~/.cursor/skills
-cp -R ~/ai-sci-skills/skills/* ~/.cursor/skills/
-
-# Claude Code
-mkdir -p ~/.claude/skills
-cp -R ~/ai-sci-skills/skills/* ~/.claude/skills/
-
-# Codex
-mkdir -p ~/.codex/skills
-cp -R ~/ai-sci-skills/skills/* ~/.codex/skills/
-
-# Gemini CLI
-mkdir -p ~/.gemini/skills
-cp -R ~/ai-sci-skills/skills/* ~/.gemini/skills/
-```
-
-</details>
+- **[humanize](skills/humanize/)**: edit prose so it sounds like the author and
+  reads plainly.
+- **[paper-structure](skills/paper-structure/)**: organize a manuscript for a
+  specific venue: fix the claim, load the venue's section skeleton and limits,
+  and budget words before drafting.
+- **[quarto-presentations](skills/quarto-presentations/)**: create, render,
+  check and export Quarto reveal.js slide decks.
 
 ## Usage
 
-Most agents will discover and invoke a skill automatically when the task matches. You can also invoke one directly:
+Most agents pick up a skill on their own when the task matches. You can also
+ask for one by name:
 
 ```
 Use $sensemaking before you summarize these results.
@@ -143,13 +162,14 @@ Use $handoff to write a restart-ready handoff.
 Use $maintenance-pass to trim safe, high-yield maintenance debt.
 ```
 
-## Local adaptation
+## Adapting to a project
 
-Keep shared skills generic. Put cluster-specific facts, site-specific Slurm policy, project paths, and lab conventions in local project notes.
+Keep the shared skills generic. Put facts about a cluster, a lab or a project's
+paths in that project's own notes, which several skills read or write; the
+`slurm` skill, for example, keeps a cluster's facts in `docs/slurm-site.md`.
 
-### Recommend skills in `AGENTS.md`
-
-If a project uses `AGENTS.md` or a similar local policy file, add a short skill reminder to connect generic skills to local expectations. The point isn't to make the skill visible (most clients already discover skills by name and description) — it's to say which skills matter in this project and when to reach for them.
+If a project has an `AGENTS.md` or similar policy file, add a short list of the
+skills that matter there and when to reach for them:
 
 ```md
 ## Shared Skills
@@ -160,21 +180,25 @@ If a project uses `AGENTS.md` or a similar local policy file, add a short skill 
 - Use `$lab-notebook` for notebook updates and experiment logging.
 ```
 
-Avoid copying the full skill body into `AGENTS.md`. The local file says when; the skill carries the how.
+Don't copy a skill's body into `AGENTS.md`. The project file says when; the
+skill says how.
 
-### Bootstrap `slurm`
-
-The shared `slurm` skill stays generic. Cluster-specific facts should live in `docs/slurm-site.md`, not in the shared skill body. To have an agent bootstrap it for you:
-
-```
-Use $slurm to bootstrap this cluster for the current repo. Inspect partitions,
-QoS, account defaults, and the repo's launcher/env convention. Then write a
-short local Slurm site note in docs/slurm-site.md with only the durable facts
-that change launch decisions.
-```
-
-The detailed bootstrap workflow lives in [skills/slurm/references/bootstrap.md](skills/slurm/references/bootstrap.md).
+Some skills ship hooks: checks the agent runs before or after an action, which
+refuse one that would break a rule and say why.
+[`hooks/README.md`](hooks/README.md) lists them and says how to turn them on.
 
 ## Contributing
 
-Contributions are welcome — new general-purpose skills, tighter wording, additional client examples, bug fixes, and clearer guidance are all useful. Keep skills compact and reusable; put site-specific or lab-specific facts in local policy files instead of the shared skill body.
+New general-purpose skills, tighter wording, examples for more agents, bug
+fixes and clearer guidance are all welcome. Keep skills compact and reusable,
+and keep facts about one site or lab out of the shared skill body.
+
+A skill is one folder under `skills/`: its `SKILL.md`, and any commands
+(`bin/`), Claude Code helper agents (`agents/`) or hooks (`hooks/`) it needs,
+so installing the folder installs all of it. Add a new skill to
+[`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) as well,
+so Claude Code can install it as a plugin, and check the file with
+`claude plugin validate .`.
+
+Some skills adapt other projects' work;
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) credits them.

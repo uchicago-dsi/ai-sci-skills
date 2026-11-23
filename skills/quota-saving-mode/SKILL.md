@@ -79,27 +79,42 @@ scripts below only for a wake-up the harness cannot see, such as a Slurm job it
 is not tracking.
 
 Codex has no equivalent, so it needs an out-of-process watcher. `await-notify`
-and `await-event` ship in this repository's `bin/` for that case.
+and `await-event` ship in this skill's `bin/` for that case.
 
 `await-notify` registers that watcher. It returns immediately with a receipt
 and the waiting happens in a detached process:
 
 ```
-await-notify --to <tmux-target> [options] -- <await-event args...>
+await-notify --to <stable-pane-id> --mailbox <owner> [options] -- <await-event args...>
   --to TARGET       tmux session or session:window.pane to wake (required)
-  --mailbox AGENT   also send the full detail via `agentcomm send AGENT`
+  --mailbox AGENT   required responsible manager, matching the bound pane owner
+  --bind-owner NAME bind a verified pane to its manager (no event arguments)
   --label TEXT      short human name for the thing being watched
   --timeout S       give up after S seconds total (default 86400)
-  --interval S      seconds between internal polls (default 30)
+  --interval S      seconds between internal polls (default 300)
 ```
 
 ```bash
 sbatch scripts/slurm_fan_fit.sh            # -> Submitted batch job 15233526
-await-notify --to <agent-session> --mailbox <agent-name> --label "fan fit" -- slurm 15233526
+await-notify --to %9 --mailbox mao --label "fan fit" -- slurm 15233526
 # {"event":"watch_registered","watch_id":"...","ledger":"..."}
 # then go do something else; the wake-up arrives as:
 # EVENT (fan fit): {"event":"slurm_terminal","state":"COMPLETED","exit_code":"0:0",...}
 ```
+
+One responsible manager receives each event. Other managers ask that owner for
+results; they do not subscribe to the same completion. Before the first watch,
+verify the owner's actual pane and bind it with
+`await-notify --to %9 --bind-owner mao`. Do not infer ownership from a bare
+`tmux display-message` or inherited `TMUX_PANE`: tool hosts can inherit another
+agent's terminal context. Resolve the agent's session/process or inspect an
+explicitly targeted pane. Require `--mailbox` to match that binding. The helper
+pins the stable pane and process, checks ownership again before delivery, and
+locks each event across managers to reject duplicate live registrations.
+Existing detached watchers retain their producing code; their owner must migrate
+confirmed stale routes without cancelling the underlying work. Routine completion
+notices go only to that owner; escalate to another manager only when an action or
+decision is required.
 
 It refuses to register against a tmux session that does not exist, because a
 watcher whose wake-up can never land is indistinguishable from a job that never
@@ -118,12 +133,19 @@ await-event file <path>                 path exists and its size stops changing
 await-event pid <pid>                   process exits
 await-event log <path> <regex>          regex appears in newly appended bytes
 await-event cmd <command...>            command exits 0
-  --interval S    seconds between internal polls (default 30)
+  --interval S    seconds between internal polls (default 300)
   --max-block S   give up and report still_waiting after S seconds (default 900)
 ```
 
 It prints one JSON line and nothing before it. Exit 0 fired, 10 still waiting,
 2 usage error.
+
+Slurm watchers on one host share a single `squeue --me` snapshot, refreshed at
+most once per interval (never under 60 s), with one query in flight at a time and
+a 60 s limit on each. A watcher that finds the refresh already running launches
+nothing and waits for its next poll. Before this, each watcher ran its own
+untimed `squeue -j` every 30 s, and on an overloaded controller 27 of them stacked
+hung queries for up to 26 minutes at once.
 
 ### If no watcher is available
 

@@ -76,6 +76,30 @@ When using this skill, report:
 - For `completed`, inspect a representative visual artifact as well when a job can finish while still producing qualitatively bad output.
 - For `unknown`, run the fastest check that can reclassify the state.
 
+## A Failed Login Halts Everything
+
+A refused login to an external service (a file share, a web portal, a database, a
+remote host) stops all work that uses that credential, immediately. Do not retry,
+resubmit, rerun, or test the login, by hand or by script, and do not start another
+job that logs in with it. Most accounts lock after a few failed attempts, and a
+locked account usually needs a favour from someone outside the lab to undo. When a
+password changes, every client still holding the old one fails, and those failures
+together are what lock the account: one password change once locked a shared
+hospital account while two agents' transfers kept logging in.
+
+- Treat any authentication refusal as this case, whatever the error code:
+  `NT_STATUS_LOGON_FAILURE`, `NT_STATUS_ACCESS_DENIED` at login,
+  `NT_STATUS_ACCOUNT_LOCKED_OUT`, HTTP 401, a returned login page, `Permission
+  denied (publickey)`. A first refusal is enough. No allowance of one more try.
+- Stop every client you own that uses the credential: cancel or hold its jobs,
+  timers, cron entries and retry loops, and confirm none is still running, including
+  processes left on a data-transfer node after the scheduler job ended.
+- Tell the user at once: which service refused, when, the error code, and how many
+  attempts your clients made. Tell every other agent that uses the same account so
+  they stop too. Never print the credential.
+- Resume only after the user says the credential works. Then make a single attempt
+  that halts on its first refusal.
+
 ## Report Like An Operator
 
 - Include exact evidence paths, timestamps, counters, and job or run IDs.
@@ -128,6 +152,28 @@ as new events; it cannot be reviewed, diffed, or fixed once, and editing it whil
 runs shifts byte offsets under a live shell. Give the channel a durable ledger and
 prove its query against a real in-scope positive at startup, saying so plainly when
 the window holds none.
+
+## Make A Long Run Fail Early And Fail Once
+
+A run that can refuse individual units (an exam, a file, a receipt) and stops the
+whole batch at the first refusal turns every bad unit into a full relaunch. When the
+check sits many hours in, each relaunch costs those hours again. One cohort intake
+failed twice this way at hours 22 and 23: once on a delivery it was comparing against
+itself, then on a single non-image file in an accepted series. Each failure was found,
+fixed and relaunched before the next one could be seen.
+
+- Order the checks by cost. A check that needs only metadata the run already has, such
+  as receipts, ledgers, manifests or header tables, runs before the step that hashes or
+  decodes the data, so a bad unit fails in minutes.
+- A check that refuses one unit for its own reasons collects every refusal in one
+  pass and stops the run at the end of that pass, reporting all of them. A refusal that
+  means the run's own inputs or code are corrupt still stops at once.
+- Before relaunching after one such failure, look for the others. Run the failing
+  check over every unit in a short diagnostic job, and fix the whole class instead of
+  the one instance.
+- Know before launch whether a relaunch can reuse finished work. If the intermediates
+  are keyed to the code version, every fix costs the whole run, and that cost belongs
+  in the decision to launch an untried path at cohort scale.
 
 ## A Completed Run Is Not A Healthy One
 

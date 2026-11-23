@@ -55,15 +55,23 @@ Load exactly one register file from `registers/` and apply it on top of
 everything below:
 
 - `talk.md` — slides, PI and progress updates, lab meetings, notes, chat,
-  briefs. **This is the default when no register is named.**
+  briefs. **This is the fallback when neither a register nor a specialist audience is specified.**
 - `journal-imrad.md` — a manuscript for a peer-reviewed journal in the
   Introduction / Methods / Results / Discussion tradition.
 - `ml-conference.md` — a machine learning conference submission with open or
   semi-open review: ICLR, NeurIPS, ICML, CVPR.
+- `specialist-talk.md` — slides, briefs and emails for collaborators who are
+  experts in the measurement (e.g. MRI physicists): the field's vocabulary
+  stays unglossed, but every experiment and every figure is explained in full.
+- `design-doc.md` — a document saying how a system is supposed to work, read by
+  the person who decides whether it matches their intent.
 
-Take the register from `$ARGUMENTS` when it is named. Otherwise use `talk.md`,
-and say which register you used in the summary so a wrong guess is visible.
-Never infer a register silently from the file type.
+Take the register from `$ARGUMENTS` when it is named. Otherwise, for slides,
+briefs or emails explicitly addressed to domain specialists (such as MRI
+physicists), use `specialist-talk.md`. Follow a documented audience profile
+when one applies; for other requests use `talk.md`. Say which register you
+used in the summary so a wrong guess is visible. Do not infer specialist
+expertise from technical vocabulary or file type alone.
 
 Where a register file and this file disagree, the register file wins: it exists
 precisely to carry the rules that are not universal.
@@ -228,7 +236,8 @@ verbatim quotations or literal prompts unless the user includes them explicitly.
    worker the cross-agent rubric in `agents/humanize-auditor.md`,
    the exact target, the audience, **the register you resolved**, and any
    voice guidance; in Claude Code that
-   rubric is the `humanize-auditor` subagent. Ask for high-confidence, actionable
+   rubric is the `humanize-auditor` subagent (`humanize:humanize-auditor` when
+   this skill is installed as a plugin). Ask for high-confidence, actionable
    findings in both registers: machine phrasing and unearned jargon. Apply the
    rubric directly when delegation is unavailable.
 2. Review the findings yourself. Ignore anything that flattens the author's

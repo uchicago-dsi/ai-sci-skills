@@ -73,6 +73,41 @@ description: "Inspect queue state, submit or cancel jobs, debug sbatch and submi
 - Prefer exact job IDs, exact run directories, and explicit timestamps in status updates.
 - Look for repo-native monitoring utilities before rebuilding ad hoc parsing.
 
+## Bound Scheduler Load And Batch Small Work
+
+These are agent operating defaults, not claims about a cluster's configured
+limits. Honor a stricter site or project limit.
+
+- Per lane, cap **running tasks at 512**, counting standalone jobs and individual
+  array elements across all workers in the lane. This is a concurrency ceiling,
+  not a cap on cohort size or pending tasks. Use array concurrency limits and
+  divide the allowance among concurrent arrays; giving work to another agent
+  does not create another allowance. Managers sharing a scheduler account must
+  coordinate their combined load rather than each treating 512 as a target.
+  Record any necessary higher limit with its scope and reason before launching.
+  Do not cancel useful work just to get below the limit after adopting this policy.
+- Space new `sbatch` submissions by at least **10 seconds across cooperating
+  agents sharing the scheduler account**. Use one submission owner per lane and
+  coordinate a shared submission cadence across managers. Prefer a small number
+  of array submissions over a loop issuing one submission for every case.
+- Pack small cases into restartable shards targeting roughly **10–30 minutes of
+  useful work**, sized from representative throughput, rather than submitting a
+  separate batch job for every case, check, or tiny processing stage. Keep per-case
+  completion records so a preemption repeats only unfinished work. Batch only
+  compatible resource requests; do not combine unlike GPU or memory requirements
+  merely to reduce job count.
+- An array reduces submission calls but each element still creates scheduler
+  work. Use larger case batches within array elements, bounded array concurrency,
+  and bounded submission waves rather than creating tens of thousands of tiny
+  tasks at once.
+  Reuse a compatible existing allocation through a small number of long-lived
+  workers when authorized; do not replace an `sbatch` storm with an `srun` storm.
+- Share queue snapshots and use one watcher per job. Query all relevant IDs in
+  one call, normally no more often than every **60 seconds** while unchanged.
+  On controller timeouts or rate-limit/backoff responses, slow down and reconcile
+  the original submission handle before retrying. Never duplicate a submission
+  merely because its RPC is taking a long time.
+
 ## Submit Or Resubmit Jobs
 
 - Prefer repo-native submission entrypoints first, especially checked-in `submit.py` or other `submitit` launchers that encode resource defaults, output layout, validation, and run naming.
@@ -157,6 +192,14 @@ description: "Inspect queue state, submit or cancel jobs, debug sbatch and submi
   before launching expensive work.
 - Array stdout/stderr paths must contain `%A_%a`. A shared `%j` log can truncate or
   interleave task evidence.
+- Set the submitting process's umask before invoking `sbatch` for protected runs.
+  Slurm opens stdout/stderr before the batch wrapper executes, so a wrapper's
+  `umask 077` cannot protect those files. Verify one actual log's mode; for jobs
+  already pending, precreate their exact log paths with restrictive permissions
+  without truncating existing contents.
+- When a wrapper resolves its checkout from `SLURM_SUBMIT_DIR`, invoke `sbatch`
+  with its process cwd set to the pinned worktree and record that cwd. `--chdir`
+  alone does not change the submission-directory value the wrapper reads.
 - Do not inherit a runtime default — device, worker count, partition, shard count —
   from an existing wrapper without checking what it costs. An inherited value
   carries no evidence that anyone measured it, and a wrong one can multiply a job's
@@ -213,7 +256,8 @@ it, not the only place it applies.
 
 ## Treat Backlog As Normal
 
-Useful jobs may sit pending when queue policy says to overfill. Treat
+Useful jobs may sit pending while running concurrency stays within the limit
+above; pending work does not consume that running-task allowance. Treat
 `PD(QOSMaxJobsPerUserLimit)`, `PD(Resources)`, and similar backlog as normal
 queueing unless the logs or your instructions say otherwise.
 
@@ -224,6 +268,27 @@ Before releasing concurrent volume or large-object preprocessing, measure a
 representative large case's peak RSS at the intended worker count and leave node
 headroom. Keep the worker count as runtime plumbing, so an idempotent shard can
 resume at lower concurrency after an OOM without changing the scientific contract.
+
+## Size Requests To Protect Fair Share
+
+Under multifactor priority, fair share is charged for what a job reserves
+(CPUs, memory and GPUs, weighted by the site's billing, times wall time), whether
+it uses them or not. Splitting the same work into more shards costs about the
+same; per-shard startup and over-reservation are what add up. So:
+
+- Request memory from the measured peak plus about 30%, never less than the job
+  needs. For an allocation that runs several steps, the peak is the largest sum
+  of concurrent steps' `MaxRSS` (`sacct -j <id> -o JobID,Start,End,MaxRSS`), not
+  the batch step's, which is near zero. Leave room for workloads the owner
+  expects next.
+- A long-lived allocation (a server or runtime holding GPUs for days) states its
+  billing units per hour (`scontrol show job` shows `billing=`), and its owner
+  re-sizes it from measured use when it is renewed.
+- Put CPU-only work on the cheapest partition that fits; give a controller that
+  only submits and waits 1 CPU and the memory it measured.
+- Keep shards long enough (minutes, not seconds) that startup does not dominate.
+
+Site billing weights and decay half-life belong in the project's site notes.
 
 ## Lock A Shared External Resource For The Whole Run
 

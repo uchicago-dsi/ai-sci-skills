@@ -1,6 +1,6 @@
 ---
 name: lab-notebook
-description: "Maintain lane notebooks and their matching goals files. Use when planning or updating lane goals, recording experiments, debugging workflows, triaging jobs, or preserving research state for re-entry."
+description: "Write concise research goals and designs and maintain lab notebooks. Use when drafting or revising a research goal or design, recording experiments or decisions, debugging workflows, triaging jobs, or preserving research state."
 ---
 
 # Lab Notebook
@@ -16,12 +16,11 @@ description: "Maintain lane notebooks and their matching goals files. Use when p
 ## Pair Lane Goals With Their Notebook
 
 Each durable lane has one notebook for evidence and one matching goals file for
-its current objective, subgoals, dependencies and progress. Derive the goals name
-from the registered notebook, not the agent, experiment, date or restart.
+its current objective and plan. Derive the goals name from the registered notebook.
 
-Keep a linked design document for the lane's current chosen approach. Apply
-[humanize](../humanize/SKILL.md) and its design-document register whenever drafting
-or revising goals or design. Manager setup and lane-index links follow
+Keep one linked design for the approach the lane is pursuing. Apply
+[Humanize’s design-doc register](../humanize/registers/design-doc.md) whenever
+writing or revising a goal or design, including routine edits. Manager setup and lane-index links follow
 [mission-control onboarding](../mission-control/SKILL.md#onboard-every-manager-into-a-lane).
 
 Goals are not logs. Put every goals file in the project's goals directory,
@@ -40,10 +39,17 @@ Keep the notebook where it is; only the goals file follows this rule.
 | `docs/lab_notebooks/concentration_models.md` | `docs/goals/concentration_models.md` |
 | `logs/mammography_foundation_model_notebook.md` | `docs/goals/mammography_foundation_model.md` |
 
-The goals file holds only current goals: objective, settled decisions it relies
-on, subgoals with what each waits on and when it is done, open decisions and scope.
-Delete superseded steps and finished plans instead of keeping them as history;
-the notebook and git keep the record.
+The user steers from the goals file. State the outcome, the next experiment or
+action, and how the user will judge it. Include a dependency, open decision, or
+deferred milestone when it changes the next action or priority.
+
+The design describes what the lane is trying to implement now. Keep the chosen
+approach and the decisions that affect what to build. Link to a runbook or code
+for procedures and implementation details.
+
+Record completed work, results, failed attempts, dated status, and evidence behind
+decisions in the notebook. When updating a goal or design, replace superseded
+steps. Move any missing history to the notebook and link to evidence already there.
 
 Link the pair in both directions. Keep subgoals and parallel-worker assignments
 inside the one goals file; do not create separate restart, next-steps, agent-named

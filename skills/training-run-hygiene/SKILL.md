@@ -1,6 +1,6 @@
 ---
 name: training-run-hygiene
-description: "Make scientific training visible and recoverable through scale-free loss histories, validation/task curves, early stopping, shared Trackio metrics/QC and full-cohort health checks. Use when launching, resuming, monitoring or reviewing a scientific training run, or onboarding its saved outputs into Trackio."
+description: "Make scientific training visible and recoverable through scale-free loss histories, validation/task curves, early stopping, shared MLflow metrics/QC and full-cohort health checks. Use when launching, resuming, monitoring or reviewing a scientific training run, or onboarding its saved outputs into MLflow."
 ---
 
 # Training Run Hygiene
@@ -8,9 +8,9 @@ description: "Make scientific training visible and recoverable through scale-fre
 A completed run is not a healthy one. Every rule here exists to make "this model
 is not learning" visible while the run is still cheap to stop.
 
-## Publish Training And QC To The Shared Trackio Dashboard
+## Publish Training And QC To The Shared MLflow Dashboard
 
-Use Trackio for new scientific training experiments and onboard currently running
+Use MLflow for new scientific training experiments and onboard currently running
 experiments from their saved outputs. Keep each experiment's canonical output
 directory authoritative: metrics, histories, checkpoints and QC stay there.
 Tracking is a derived index; a server outage must not lose local results or force
@@ -18,22 +18,16 @@ an otherwise recoverable training job to fail.
 
 Use one shared server rather than a server per manager. On CRI, read the maintained
 setup and onboarding instructions in
-`/gpfs/data/karczmar-lab/hfdp/scripts/tracking/README.md`; reuse its server,
+`/gpfs/data/karczmar-lab/hfdp/docs/sites/randi.md`; reuse its server,
 environment, exporter and backup owner. Those host-specific details are not
 defaults for other clusters. Do not restart shared infrastructure to onboard a lane.
 
-- Name the project `<lane>-<manager>`, with stable lowercase names, such as
+- Name the MLflow experiment `<lane>-<manager>`, with stable lowercase names, such as
   `vanguard-hal`. Each logical experiment is a run across scheduler allocations;
   related experiments share a `group`. Record `manager`, `lane`, `experiment_dir`
-  and a nonempty plain-language `config.description` for every new run. The sidebar
-  hover tooltip reads it. Explain the scientific question and main knob, the run's
-  current role (active focus, reference, completed or superseded), and what metrics
-  or pending QC deserve attention. Update it when that role changes. Require this
-  metadata before registration rather than relying on memory: the shared saved-output
-  exporter rejects missing/blank/non-string descriptions and supports `--validate-only`
-  before reading artifacts or contacting the server. Direct SDK callers must provide
-  it in `trackio.init(config=...)`; the exporter does not intercept SDK calls. Verify
-  the saved server description after publishing.
+  and a nonempty plain-language `config.description` for every run. Publish the
+  description as its MLflow run note. Explain the scientific question, main knob,
+  current role and pending QC. Verify the saved note after publishing.
 - Check evaluation execution and dashboard enrollment separately. Before launching
   a scientific run, verify that its exact `experiment_dir` and every planned task
   artifact are mapped in the configured publisher registration to the common
@@ -79,23 +73,13 @@ defaults for other clusters. Do not restart shared infrastructure to onboard a l
   Keep distinct trained stages explicit in tables and metric quantities or run names.
   Retain the full numerical histories; use complete-epoch means for epoch overlays,
   with update-level detail available separately. The shared exporter can suppress
-  coordinate metrics with `step_metric: null` and publish native `information_tables`
-  in Media; the plot's step already supplies its x coordinate. Verify the table
-  through the actual consumer; do not assume a Markdown renderer supports tables.
-- Default saved QC PNGs to links through the shared exporter. Save images once in
-  their experiment directory and register path/key/step/caption. Use immutable
-  epoch filenames for galleries; an image overwritten in place needs an explicit
-  mutable snapshot to preserve history. Original files must remain server-readable
-  and retained. Link backups do not back up the original pixels; symlinks still
-  consume inodes. Arrays/PIL images must first be saved as canonical files.
-  Assign the lane's manifest/registration owner to add new gallery entries
-  automatically at the QC cadence and retain historical entries while dashboard
-  records reference them. The exporter refreshes registered entries, not new files
-  it has not been told about.
-- The shared exporter links file-backed PNGs; native `trackio.Image(path)` copies.
-  Do not claim the native SDK or other media types automatically use links.
-  Prefer the existing exporter for images and thin producer adapters over a
-  per-trainer logger, copied renderer or Trackio fork.
+  coordinate metrics with `step_metric: null`. Publish progress and coverage as
+  structured MLflow artifacts and verify access through the dashboard.
+- Save QC images in their experiment directory and register path, key, step and
+  caption with the shared publisher. Use immutable epoch filenames for galleries.
+  Publish reviewed images to private MLflow storage with their captions. For large
+  galleries, publish the index and representative QC to avoid duplicating all
+  canonical pixels. Preserve historical checkpoint and image identities.
 - For live or pinned runs, use a separate incremental exporter of saved reduced
   tables and existing PNGs. The shared importer reads CSV, newline-complete JSONL
   scalar records and single-object JSON summaries, exporting only explicitly mapped
@@ -105,10 +89,8 @@ defaults for other clusters. Do not restart shared infrastructure to onboard a l
   stopping rules. Backfill genuine saved history, retain original checkpoint/step
   identities, and tolerate late asynchronous results without duplicate delivery.
   Do not fabricate missing training losses or rewrite historical artifacts.
-- The server/exporter use their dedicated environment. A training script importing
-  `trackio` needs the pinned SDK in that project's environment; the dependency
-  follows the importing process, not the manager. Saved-output export needs no
-  SDK installation or live-code change in the training environment.
+- Run saved-output export in the dedicated MLflow environment. This keeps tracker
+  dependencies outside trainers and preserves pinned execution environments.
 - Use the existing read-access policy and protected write credentials; keep tokens
   out of code, notes and agent mail. Do not enable cloud uploads or public sharing
   as a side effect. Server-local URLs only work on the server host unless a

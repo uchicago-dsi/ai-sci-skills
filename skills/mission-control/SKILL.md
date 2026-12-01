@@ -215,13 +215,12 @@ scheduler terminal state, safety condition, or artifact validity.
 
 ## Reconsider Experiment Priority
 
-At a decision-changing result and periodically while compute is occupied,
+At a decision-changing result and every four hours while compute is occupied,
 compare each active experiment's expected value from its remaining work with
-the best ready experiment waiting for the same resources. Set the review
-cadence to the campaign's evaluation and checkpoint cadence; arrange an
-owner-bound reminder through existing event or manager tooling when a review
-would otherwise be missed. Re-arm a one-shot reminder after each review while
-the decision remains live.
+the best ready experiment waiting for the same resources. Use one recurring,
+owner-bound reminder for the lane through existing event or manager tooling.
+Wake the responsible manager once per review, not an agent or model for each
+job. Review sooner when a completed evaluation changes the decision.
 
 Use the live queue, completed evaluations, remaining time and compute, and the
 next useful checkpoint or readout. Account for the agreed comparison, stopping
@@ -229,9 +228,10 @@ rule, baseline retention, and the cost of losing progress. Decide whether to
 continue, pause at a recoverable checkpoint, cancel, or promote a waiting
 experiment, subject to the campaign's authority and constraints. A reminder
 prompts the responsible manager to inspect evidence and decide; it does not
-cancel or launch jobs. Record the decision and its reason in the existing
-notebook or decision record, and set the next review condition. Do not create a
-separate recurring report.
+cancel or launch jobs. Maintain one concise, humanized live Markdown decision
+page linked from the lane's existing records. Update it when the decision or
+supporting evidence materially changes; record lasting decisions in the existing
+notebook. Do not create a report for each tick.
 
 ## Report Like Mission Control
 

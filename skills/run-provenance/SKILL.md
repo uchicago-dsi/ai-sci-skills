@@ -219,6 +219,13 @@ commit will refuse the result. A documentation-only commit is enough to do it.
 Repair that by re-running from a pinned checkout, not by relaxing the consumer's
 check.
 
+Code a service runs in place is deployed; change it only by merging a validated
+commit. A timer or daemon that executes a checkout directly picks up every saved
+edit on its next tick, so developing there ships half-finished code. A new rule
+once went live against a peer process that would have duplicated every record it
+moved, and was caught only because no tick had applied it yet. Develop in a
+separate worktree and let the service's checkout change only by merge.
+
 ## Do Not Let Branches And Worktrees Accumulate
 
 - Treat development branches and worktrees as temporary integration state, not

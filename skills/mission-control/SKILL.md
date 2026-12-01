@@ -213,6 +213,26 @@ scheduler terminal state, safety condition, or artifact validity.
 - Resolve ordinary in-scope choices centrally; escalate only decisions that
   require new user authority, materially change the objective, or expand scope.
 
+## Reconsider Experiment Priority
+
+At a decision-changing result and periodically while compute is occupied,
+compare each active experiment's expected value from its remaining work with
+the best ready experiment waiting for the same resources. Set the review
+cadence to the campaign's evaluation and checkpoint cadence; arrange an
+owner-bound reminder through existing event or manager tooling when a review
+would otherwise be missed. Re-arm a one-shot reminder after each review while
+the decision remains live.
+
+Use the live queue, completed evaluations, remaining time and compute, and the
+next useful checkpoint or readout. Account for the agreed comparison, stopping
+rule, baseline retention, and the cost of losing progress. Decide whether to
+continue, pause at a recoverable checkpoint, cancel, or promote a waiting
+experiment, subject to the campaign's authority and constraints. A reminder
+prompts the responsible manager to inspect evidence and decide; it does not
+cancel or launch jobs. Record the decision and its reason in the existing
+notebook or decision record, and set the next review condition. Do not create a
+separate recurring report.
+
 ## Report Like Mission Control
 
 For each worker, report:

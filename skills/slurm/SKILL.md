@@ -61,6 +61,7 @@ description: "Inspect queue state, submit or cancel jobs, debug sbatch and submi
 ## Separate Scheduler Problems From Runtime Problems
 
 - Treat `Priority`, `Resources`, `BeginTime`, `ReqNodeNotAvail`, `Dependency`, and `QOS*` as scheduler issues unless logs prove otherwise.
+- Check the QoS `MaxWall` (`sacctmgr show qos`) before choosing `-t`. A request above it never fails: it pends forever as `QOSMaxWallDurationPerJobLimit`, which looks like ordinary queueing. Work longer than the limit must checkpoint and resume across jobs.
 - Treat Python tracebacks, import errors, shape mismatches, NaNs, CUDA OOMs, and NCCL errors as runtime issues.
 - Treat `TIMEOUT` as ambiguous until logs show whether the fix is code, config, or resources.
 - Do not edit code before proving the problem is not scheduler-only.

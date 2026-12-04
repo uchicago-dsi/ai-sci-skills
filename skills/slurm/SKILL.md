@@ -217,6 +217,11 @@ start: a stale provenance key in a README writer aborted an entire array having
 touched no science, twice in one day, and each loss was seconds of headnode work
 away from being caught.
 
+Put the submitted script and its `--output`/`--error` paths on storage the compute
+nodes mount, never `/tmp` or an agent's session scratchpad on the login node. A
+compute node cannot see the login node's `/tmp`, so the job fails in seconds with
+no log to explain it; this cost three submissions in one day.
+
 Size monolithic cohort walltime from measured representative throughput plus
 reducer and finalization headroom, and exercise the actual finalize path against
 disposable prepare-stage provenance before expensive submission.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launch one Claude worker with AgentCom assignment and synchronous return."""
+"""Launch one Claude worker with AgentComm assignment and synchronous return."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _failure(stage: str, completed: subprocess.CompletedProcess[str]) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Send one task through AgentCom, launch Claude once, and return the "
+            "Send one task through AgentComm, launch Claude once, and return the "
             "bridge result synchronously."
         )
     )
@@ -142,16 +142,16 @@ def main() -> int:
     state_dir.chmod(0o700)
     bootstrap = state_dir / "agentcomm_bootstrap.md"
     bootstrap.write_text(
-        f"""You are `{args.worker}`. AgentCom is exactly `{agentcomm}`; do not search
+        f"""You are `{args.worker}`. AgentComm is exactly `{agentcomm}`; do not search
 for another installation. Use `--repo {repo}` and `--as {args.worker}` on every
-AgentCom command. Register, consume the single assignment from `{args.supervisor}`,
+AgentComm command. Register, consume the single assignment from `{args.supervisor}`,
 and send that supervisor a short acknowledgement and completion notice. Execute the
 assignment exactly. Do not wait for a live reply: if a decision is required, send one
 concise question and return BLOCKED with the question in your final bridge response.
 Return a compact structured result directly as your final bridge response, with outcome,
 changed paths, checks, remaining risks, and blocker, so the supervisor does not need to
-poll AgentCom. Keep detailed evidence in the worktree or state directory and cite its
-path. If AgentCom fails, return a compact transport error and do not broaden the search.\n""",
+poll AgentComm. Keep detailed evidence in the worktree or state directory and cite its
+path. If AgentComm fails, return a compact transport error and do not broaden the search.\n""",
         encoding="utf-8",
     )
     bootstrap.chmod(0o600)

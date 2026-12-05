@@ -1,0 +1,4 @@
+interface:
+  display_name: "Leakage And Splits"
+  short_description: "Keep held-out data genuinely held out"
+  default_prompt: "Use $leakage-and-splits to check that this split is assigned by whole source group, counts independent units, and was not exposed by earlier fitting."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shared Checkout Git"
+  short_description: "Commit safely in a working tree others share"
+  default_prompt: "Use $shared-checkout-git to commit only my own changes in this shared checkout."

@@ -90,7 +90,7 @@ for s in $SKILLS; do
 done
 ```
 
-The commands need only `bash` and the system `python3` (3.6 or newer).
+The commands need only `bash` and the system `python3` (3.7 or newer).
 
 ## 5. Finish the setup of skills that need it
 
@@ -100,7 +100,7 @@ skills you installed:
 | Skill | What it needs |
 | --- | --- |
 | `run-provenance` | `agent-scratch` needs `AGENT_SCRATCH_BASE`, the person's scratch directory, exported in their shell profile. **Ask** for the directory and before editing the profile. On a Slurm cluster, also **ask** before adding the nightly cleanup to their `scrontab`: `17 3 * * * $HOME/.local/bin/agent-scratch sweep --days 14`, with `#SCRON --time=00:30:00 --mem=1G` above it. That entry runs outside the agent, so link `agent-scratch` as in step 4 even under plugins. |
-| `agentcomm` | Install the `agentcomm` command as `skills/agentcomm/SKILL.md` describes under "Where It Lives". **Ask** first; it installs an npm package. |
+| `agentcomm` | Install the `agentcomm` command and launcher as `skills/agentcomm/hooks/README.md` describes under "The launcher", and for Claude Code the delivery hook in the same file. **Ask** first; it installs an npm package and edits agent settings. |
 | `quota-saving-mode` | Nothing for Claude Code. Codex uses `await-notify` from step 4. |
 | `claude-code-worker` | Needs the `claude` command installed and logged in; if it is missing, tell the person. |
 | `slurm` | Nothing now. On first use in a project it writes the cluster's facts to `docs/slurm-site.md`. Its login-node guard is optional: **ask** before turning it on, as `hooks/README.md` describes. |

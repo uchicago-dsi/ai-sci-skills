@@ -1,0 +1,4 @@
+interface:
+  display_name: "Paper Structure"
+  short_description: "Organize a manuscript for its venue"
+  default_prompt: "Use $paper-structure to fix the claim, load the venue's section skeleton and limits, and budget words for this manuscript."

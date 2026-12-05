@@ -26,7 +26,7 @@ where that traffic slows everyone's sessions. A walk limited to three levels
 passes, and so does anything inside a Slurm job. It is off until you turn it on;
 [`../../hooks/README.md`](../../hooks/README.md) says how.
 
-Two environment variables fit it to a cluster, for example in the `env` block of
+Four environment variables fit it to a cluster, for example in the `env` block of
 `~/.claude/settings.json`:
 
 | Variable | Meaning | Without it |

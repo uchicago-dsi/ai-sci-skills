@@ -105,7 +105,7 @@ Figures must be TIFF or EPS — **PDF figures are accepted only for LaTeX
 submissions**, which is the one place LaTeX authors get a better deal. Widths
 8.67 cm (1 column), 13.02 cm (1.5), 17.56 cm (2); page depth 24.13 cm. Line
 art 1200 dpi, halftones 300 dpi, each file under 20 MB. Captions listed
-together at the end of the text file, sub-panels labelled A, B, C, callouts
+together at the end of the text file, sub-panels labeled A, B, C, callouts
 spelled "Figure 1". Word, Excel and PowerPoint figures are rejected.
 
 ## What reviewers here punish

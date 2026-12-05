@@ -112,14 +112,15 @@ Each name links to the skill's folder.
 ## Usage
 
 Most agents pick up a skill on their own when the task matches. You can also
-ask for one by name:
+ask for one by name: `$skill` in Codex, `/skill` in Claude Code.
 
 ```
-Use $sensemaking before you summarize these results.
+Use $sensemaking before you summarize these results.        # Codex
+/sensemaking before you summarize these results.            # Claude Code
 Use $experiment-design to propose the next minimal run matrix.
-Use $slurm to inspect why this job is pending.
+/slurm inspect why this job is pending.
 Use $mission-control to coordinate these workers and reconcile queued steering.
-Use $handoff to write a restart-ready handoff.
+/handoff write a restart-ready handoff.
 Use $maintenance-pass to trim safe, high-yield maintenance debt.
 ```
 
@@ -135,10 +136,10 @@ skills that matter there and when to reach for them:
 ```md
 ## Shared Skills
 
-- Use `$slurm` for scheduler inspection, submission, and Slurm failure triage.
-- Use `$sensemaking` before trusting or reporting a result.
-- Use `$experiment-design` before proposing new runs or sweeps.
-- Use `$lab-notebook` for notebook updates and experiment logging.
+- Use `slurm` for scheduler inspection, submission, and Slurm failure triage.
+- Use `sensemaking` before trusting or reporting a result.
+- Use `experiment-design` before proposing new runs or sweeps.
+- Use `lab-notebook` for notebook updates and experiment logging.
 ```
 
 Don't copy a skill's body into `AGENTS.md`. The project file says when; the

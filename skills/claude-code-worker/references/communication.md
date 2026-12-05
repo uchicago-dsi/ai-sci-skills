@@ -14,11 +14,11 @@ follow-up. Session persistence makes the worker conversational, but live unsolic
 messages do not flow between Codex and Claude. The bridge therefore approximates native
 subagent steering as a sequence of `start` and `followup` calls.
 
-When AgentCom is available, it supplies the missing coordination channel without changing
+When AgentComm is available, it supplies the missing coordination channel without changing
 the model or quota owner. Use one named mailbox per Claude worker for the assignment,
 acknowledgement, questions, corrections, and completion notice. Keep messages concise and
 put bulky evidence in the isolated worktree or state directory, referenced by exact path.
-AgentCom does not wake an ended model session by itself, preserve Claude conversation
+AgentComm does not wake an ended model session by itself, preserve Claude conversation
 state, authenticate agent names, or make shared files safe; the bridge and worktree rules
 still own those responsibilities.
 
@@ -63,7 +63,7 @@ Do not run concurrent `write_stdin` calls against the same session.
 When the supervisor must work on something else, launch the same helper with a short tool yield,
 retain its returned process/session handle, and continue. Poll it only at a natural boundary.
 This does not reduce worker capability, but each return to Codex consumes supervisor tokens and
-may reload substantial context. AgentCom completion is durable but does not itself wake Codex.
+may reload substantial context. AgentComm completion is durable but does not itself wake Codex.
 
 Do not call this “free concurrency.” Use the quota-saver pattern for one bounded critical-path
 task and the concurrent pattern only when useful parallel reasoning outweighs the measured token

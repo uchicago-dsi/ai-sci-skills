@@ -1,0 +1,4 @@
+interface:
+  display_name: "Run Provenance"
+  short_description: "Record provenance and how to remake each output"
+  default_prompt: "Use $run-provenance to choose this run's provenance tier and write a README that says how to remake its output."

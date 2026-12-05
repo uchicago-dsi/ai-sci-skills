@@ -1,6 +1,6 @@
 {
   "name": "ai-sci-skills",
-  "description": "Skills for AI-assisted scientific research: experiment design, cluster jobs, provenance, records, code, coordination, writing, and protected data.",
+  "description": "Skills for AI-assisted scientific research: experiment design, cluster jobs, provenance, records, code, coordination, and writing.",
   "owner": {
     "name": "UChicago Data Science Institute"
   },

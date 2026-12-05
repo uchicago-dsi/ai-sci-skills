@@ -5,7 +5,7 @@ names, the same `tool_input` payload, and the same `hookSpecificOutput` /
 `permissionDecision` decision object, so one hook script can serve both and
 a rule does not have to be written twice and drift.
 
-They differ in how a refusal is signalled. Claude Code accepts exit status 2
+They differ in how a refusal is signaled. Claude Code accepts exit status 2
 with the reason on stderr; that is the simpler path and it is what these
 hooks used first. The structured JSON object is the form both document, so it
 is what is emitted here, with status 0. A hook that returned both would leave

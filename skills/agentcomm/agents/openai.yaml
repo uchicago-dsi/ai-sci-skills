@@ -1,0 +1,4 @@
+interface:
+  display_name: "AgentComm"
+  short_description: "Coordinate agents through a shared mailbox"
+  default_prompt: "Use $agentcomm to bind my mailbox name, read my inbox, and coordinate with the other agents."

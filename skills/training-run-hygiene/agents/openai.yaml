@@ -1,0 +1,4 @@
+interface:
+  display_name: "Training Run Hygiene"
+  short_description: "Keep training runs visible and recoverable"
+  default_prompt: "Use $training-run-hygiene to check that this training run saves scale-free histories, validation curves and QC, and is actually learning."

@@ -1,18 +1,23 @@
 # Hooks
 
 A hook is a script Claude Code or Codex runs before or after an agent action.
-The ones here are guards: each refuses a tool call that would break a rule, and
-says what to do instead. Each lives in the skill it belongs to, under
-`skills/<name>/hooks/`. This folder holds only `hookio.py`, the helper they all
-share, which each skill's `hooks/` folder links to.
+Each lives in the skill it belongs to, under `skills/<name>/hooks/`. Most are
+guards: each refuses a tool call that would break a rule, and says what to do
+instead. This folder holds only `hookio.py`, the helper the guards share, which
+a guard skill's `hooks/` folder links to.
 
 | Skill | Hook | Refuses | Turned on |
 | --- | --- | --- | --- |
-| `slurm` | `block_login_node_walks.py` | a recursive `find`, `rg`, `du` or `os.walk` over a shared filesystem from a login node | by hand, below; settings in `skills/slurm/README.md` |
+| `slurm` | `block_login_node_walks.py` | a recursive `find`, `rg`, `du`, `ls -R` or `os.walk` over a shared filesystem from a login node | by hand, below; settings in `skills/slurm/README.md` |
 | `humanize` | `guard_american_spelling.py` | a `git commit` that adds British spellings to prose, comments or strings | by hand, below |
 
 None of them turns itself on. Each would act in every repository, so you
 choose them.
+
+`agentcomm` ships a different kind of hook: `agentcomm_deliver.py` refuses
+nothing and delivers arriving mail into a Claude session's context. It does not
+use `hookio.py`; [`skills/agentcomm/hooks/README.md`](../skills/agentcomm/hooks/README.md)
+says how to install it.
 
 ## Why a hook and not a written rule
 

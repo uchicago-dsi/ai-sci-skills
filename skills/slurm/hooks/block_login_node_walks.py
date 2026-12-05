@@ -11,7 +11,7 @@ The hook decides from the command text alone and never touches the filesystem:
 a hook that stats a path can itself hang when the filesystem is the thing in
 trouble, which is exactly when it runs. Paths are resolved lexically against
 the session's working directory so that `find .` inside a GPFS checkout is
-recognised for what it is.
+recognized for what it is.
 
 Allowed through: anything inside a Slurm job, anything on a machine that is not
 a login node, and any walk bounded to depth 3 or less, which covers naming a
@@ -118,7 +118,7 @@ def big_tree_targets(tokens, cwd):
     """Return the path arguments that land under a shared filesystem root.
 
     Resolution is lexical: the path is joined to the working directory and
-    normalised, with no stat, readlink or existence check.
+    normalized, with no stat, readlink or existence check.
     """
     hits = []
     for t in tokens[1:]:
@@ -169,7 +169,7 @@ def verdict(command, cwd):
             if targets:
                 return f"`ls -R` recurses {targets[0]}"
 
-        # ripgrep honours .gitignore, which keeps it off the derived trees. The
+        # ripgrep honors .gitignore, which keeps it off the derived trees. The
         # flags that defeat that turn it back into a full walk.
         if verb in ("rg", "ag", "grep"):
             unbounded = any(t in ("-u", "-uu", "-uuu", "--no-ignore", "--hidden") for t in tokens)

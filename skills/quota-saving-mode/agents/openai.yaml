@@ -1,0 +1,4 @@
+interface:
+  display_name: "Quota-Saving Mode"
+  short_description: "Cut model requests spent on polling and status chatter"
+  default_prompt: "Use $quota-saving-mode to start this work detached, register a watcher, and keep working instead of polling."

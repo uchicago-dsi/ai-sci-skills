@@ -87,7 +87,7 @@ when the substitute lacks a degree of freedom the real model has. A family that
 cannot express the observed shape will always pay a large residual and will always
 buy amplitude with an implausible scale, so both outcomes are properties of the
 stand-in rather than findings. Cheapness justifies a stand-in for a mechanics probe,
-never for a claim about the real model's capability. Labelling the substitution is
+never for a claim about the real model's capability. Labeling the substitution is
 necessary and not sufficient — the label has to constrain which conclusions are
 allowed.
 

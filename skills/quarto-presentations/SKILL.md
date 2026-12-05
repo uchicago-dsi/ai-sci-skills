@@ -166,7 +166,7 @@ What to say out loud.
   source document's citations are unresolvable, treat its claims as unsourced and find
   the primary source before putting a number on a slide.
 - Verify the reference resolves and reports the number being cited. Check publication
-  status while doing so: retracted, withdrawn, and preprint-only work must be labelled
+  status while doing so: retracted, withdrawn, and preprint-only work must be labeled
   as such wherever the number appears.
 - Put the citation on the same slide, small, rather than in a closing bibliography a
   reader cannot map back to the claim:

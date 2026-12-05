@@ -106,7 +106,7 @@ scancel 123456
 scancel 123456 123457
 ```
 
-- Expect a transient `CG` state after cancelling a running job.
+- Expect a transient `CG` state after canceling a running job.
 - Verify the terminal state with `sacct` if the job still appears in `squeue`.
 
 ## Find Logs

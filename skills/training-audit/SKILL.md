@@ -43,8 +43,8 @@ development readouts for tuning.
 
 Plot or inspect the initial checkpoint and early downstream measurements alongside
 training loss, LR and exposure. A falling SSL loss does not demonstrate improving
-diagnosis or future-risk features. Show presentations and distinct eligible
-images/exams/women separately; repeated crops are not new independent examples.
+downstream features. Show presentations and distinct eligible units (images,
+exams, participants) separately; repeated crops are not new independent examples.
 
 ## Investigate only plausible mechanisms
 
@@ -67,9 +67,8 @@ arm can test feature destruction; a separate warmup/schedule arm tests its state
 schedule package. Changing warmup and decay together does not isolate either one.
 Do not add regularization, change crops and shrink data in the same rescue arm.
 
-Use the full eligible training pool for scientific comparisons unless the user
-explicitly chooses a subset. A cheap mechanics smoke establishes execution only.
-Compare at matched exposure and relevant schedule phases, then apply the approved
+Follow `experiment-design` on using the full eligible pool; a cheap mechanics
+smoke establishes execution only. Compare at matched exposure and relevant schedule phases, then apply the approved
 completion policy. A slower learner's early score does not establish superiority
 or inferiority. Report throughput/GPU cost separately from statistical progress.
 
@@ -80,7 +79,7 @@ use batch statistics, negatives or normalization. Verify their actual semantics.
 Use the project's single explicit config and existing validation path. Resume
 the original optimizer/scheduler/scaler and data state for a true continuation;
 a changed optimizer recipe is a new named control. Preserve frozen artifacts.
-Keep the best valid baseline active. Reject only the tested delta when it fails.
+Keep the best valid baseline and reject only the tested delta (`decision-gates`).
 
 ## Leave a decision, not a checklist
 

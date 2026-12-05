@@ -1,6 +1,6 @@
 ---
 name: claude-code-worker
-description: "Delegate a bounded coding, review, or research subtask from Codex to Claude Code in an isolated Git worktree, then continue the same Claude session with follow-up turns. Use when the user explicitly asks for Claude/Claude Code delegation, asks to save Codex quota with Claude, or requests a Claude worker that can inspect and edit a repository. Do not use for PHI or credentials, authoritative imaging, source-data mutation, external publication, or a task that cannot safely be isolated; de-identified study identifiers are fine."
+description: "Delegate a bounded coding, review, or research subtask from Codex to Claude Code in an isolated Git worktree, then continue the same Claude session with follow-up turns. Use when the user explicitly asks for Claude/Claude Code delegation, asks to save Codex quota with Claude, or requests a Claude worker that can inspect and edit a repository. Do not use for protected data or credentials, authoritative source data, source-data mutation, external publication, or a task that cannot safely be isolated; de-identified study identifiers are fine."
 ---
 
 # Claude Code Worker
@@ -17,7 +17,7 @@ mechanical migration, and repository audit work when Claude quota is cheaper tha
 
 Work locally instead for a trivial edit, a task needing frequent interactive decisions, or work
 whose main difficulty is supervisor judgment. Do not delegate protected or credential-bearing
-content, authoritative imaging, source-data mutation, external publication, frozen execution
+content, authoritative source data, source-data mutation, external publication, frozen execution
 state, or any task that cannot be isolated safely. If repeated parent correction dominates the
 work, stop delegating that task shape even when Claude quota is free.
 
@@ -45,31 +45,29 @@ work, stop delegating that task shape even when Claude quota is free.
 
 Bound diagnosis with a timeout, budget, or explicit retry limit when unchanged failures could
 produce an open-ended loop. A synchronous worker cannot receive a live answer while Codex is
-sleeping: if it needs a decision, it must send one AgentCom question, return `BLOCKED`, and let
+sleeping: if it needs a decision, it must send one AgentComm question, return `BLOCKED`, and let
 the supervisor resume the same session with a focused answer.
 
-## Start And Continue
+## Coordinate Through AgentComm
 
-## Coordinate Through AgentCom
-
-When AgentCom is configured for the repository, use it as the default control
+When AgentComm is configured for the repository, use it as the default control
 channel between the supervising agent and Claude. Give each worker a unique,
-attributable AgentCom name and send the bounded assignment to that mailbox.
+attributable AgentComm name and send the bounded assignment to that mailbox.
 Claude must acknowledge the assignment, report questions or blockers, and send
-a concise completion message through AgentCom. The supervisor reads its inbox
+a concise completion message through AgentComm. The supervisor reads its inbox
 at natural task boundaries and sends corrections through the same thread.
 
-Before launch, resolve AgentCom with `command -v agentcomm` and put that exact
+Before launch, resolve AgentComm with `command -v agentcomm` and put that exact
 executable path and the required commands in the bootstrap prompt. Claude's
 restricted shell may not inherit the supervisor's `PATH`. Tell Claude not to
-search the filesystem for AgentCom; if the supplied executable fails, it must
+search the filesystem for AgentComm; if the supplied executable fails, it must
 report that transport blocker in its bridge result instead of broadening the
 search.
 
-Do not duplicate the complete assignment in both a prompt file and AgentCom.
+Do not duplicate the complete assignment in both a prompt file and AgentComm.
 Use the bridge prompt only to bootstrap the named Claude worker, direct it to
 read its mailbox, and state the safety boundary. Keep large reports and patches
-in the isolated worktree or protected state directory; AgentCom carries a short
+in the isolated worktree or protected state directory; AgentComm carries a short
 summary and exact artifact paths. Avoid periodic status chatter that creates
 model turns without changing a decision.
 
@@ -77,7 +75,7 @@ For a synchronous one-shot task, prefer the bundled
 `scripts/run_agentcomm_worker.py`: it registers the supervisor with explicit
 `--as`, sends the task, generates the bootstrap, resolves the bridge relative
 to the installed skill, and fails before launch if delivery fails. The worker
-returns its compact result through the bridge as well as sending AgentCom
+returns its compact result through the bridge as well as sending AgentComm
 acknowledgement/completion. Treat the bridge result as primary and do not poll
 or reread the supervisor mailbox unless the worker explicitly reports a
 question or the bridge fails. Do not use interactive `agentcomm bind` in an
@@ -99,11 +97,13 @@ inside the same composed `functions.exec` call so waiting does not repeatedly
 wake the supervising model. See [references/communication.md](references/communication.md)
 for the compact orchestration pattern.
 
-AgentCom is coordination rather than authentication, persistence, or a
+AgentComm is coordination rather than authentication, persistence, or a
 security boundary. It does not replace the isolated worktree, the bridge's
-saved Claude session, quota handling, or parent verification. If AgentCom is
+saved Claude session, quota handling, or parent verification. If AgentComm is
 not installed or configured, use the prompt-file start/follow-up workflow
 below rather than blocking the task.
+
+## Start And Continue
 
 Run the bundled bridge from the repository that owns the worktree:
 
@@ -127,7 +127,7 @@ comes from Claude restricted/safe mode and the isolated worktree, not from makin
 worker read-only. The bridge does not use `--no-session-persistence`; it records the
 Claude session ID and raw JSON result under the state directory.
 
-Use `--timeout-seconds` and `--max-budget-usd` on the AgentCom helper when appropriate. It
+Use `--timeout-seconds` and `--max-budget-usd` on the AgentComm helper when appropriate. It
 writes `delegation_receipt.json` under the state directory with task class, model/effort,
 Claude turns/usage/duration, expected supervisor wakeups, and changed-file/LOC counts. Raw
 turns remain in the state directory; do not copy them into chat. After follow-ups, record the
@@ -166,9 +166,10 @@ models or paid usage to evade a limit.
   permits that fallback. They consume Codex quota; do not infer permission from
   a request to save Codex quota with Claude. Pass compact task context, not the
   full conversation, and preserve the same scope and safety boundaries. For
-  bounded implementation and cross-file audits, use `gpt-5.6-terra` at
-  `medium` effort with `fork_turns="none"` rather than inheriting an expensive
-  manager model. Reserve smaller/lower-effort workers for mechanical tasks.
+  bounded implementation and cross-file audits, select the user's or project's
+  default worker model explicitly at `medium` effort with `fork_turns="none"`
+  rather than inheriting an expensive manager model. Reserve smaller or
+  lower-effort workers for mechanical tasks.
   If an existing worker cannot change model in place, stop it, inspect its
   partial work and transfer only unfinished work with a compact handoff.
 - Keep one owner per task. Before transferring unfinished Claude work to Codex,
@@ -200,12 +201,12 @@ per session so a retry cannot overwrite the failed turn's evidence.
 ## Supervise And Integrate
 
 - Inspect the worktree diff, status, and commands/tests reported by Claude.
-- Have the worker run Ruff/parse checks and a small number of targeted behavioral checks.
+- Have the worker run the repository's linter and parse checks and a small number of
+  targeted behavioral checks.
   Codex independently owns final liveness/reference searches, semantic-diff review, provenance
   pins, and the broad acceptance check. Treat Claude's report as a claim, not evidence.
-- When the repository embeds source/config digests, compute the old and new digest for every
-  changed tracked file, search for every old digest, repin only edges that were valid before,
-  and report edges that were already stale. The supervisor repeats this audit before integration.
+- When the repository pins source or config digests, have the worker follow its repinning
+  rules, and repeat the pin audit yourself before integration.
 - Steer with another follow-up when the same bounded task needs correction.
 - Codex owns staging, integration, conflict handling, and user-facing conclusions unless
   the initial prompt explicitly assigned a worktree-local commit.

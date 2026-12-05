@@ -76,38 +76,33 @@ description: "Inspect queue state, submit or cancel jobs, debug sbatch and submi
 
 ## Bound Scheduler Load And Batch Small Work
 
-These are agent operating defaults, not claims about a cluster's configured
-limits. Honor a stricter site or project limit.
+A shared controller slows for everyone when agents flood it. Use the site's or
+project's limits where its site note records them; otherwise pick conservative
+ones, record them in the site note, and hold to them.
 
-- Per lane, cap **running tasks at 512**, counting standalone jobs and individual
-  array elements across all workers in the lane. This is a concurrency ceiling,
-  not a cap on cohort size or pending tasks. Use array concurrency limits and
-  divide the allowance among concurrent arrays; giving work to another agent
-  does not create another allowance. Managers sharing a scheduler account must
-  coordinate their combined load rather than each treating 512 as a target.
-  Record any necessary higher limit with its scope and reason before launching.
-  Do not cancel useful work just to get below the limit after adopting this policy.
-- Space new `sbatch` submissions by at least **10 seconds across cooperating
-  agents sharing the scheduler account**. Use one submission owner per lane and
-  coordinate a shared submission cadence across managers. Prefer a small number
-  of array submissions over a loop issuing one submission for every case.
-- Pack small cases into restartable shards targeting roughly **10–30 minutes of
-  useful work**, sized from representative throughput, rather than submitting a
-  separate batch job for every case, check, or tiny processing stage. Keep per-case
-  completion records so a preemption repeats only unfinished work. Batch only
-  compatible resource requests; do not combine unlike GPU or memory requirements
-  merely to reduce job count.
-- An array reduces submission calls but each element still creates scheduler
-  work. Use larger case batches within array elements, bounded array concurrency,
-  and bounded submission waves rather than creating tens of thousands of tiny
-  tasks at once.
-  Reuse a compatible existing allocation through a small number of long-lived
-  workers when authorized; do not replace an `sbatch` storm with an `srun` storm.
+- Cap concurrently running tasks per lane, counting standalone jobs and
+  individual array elements across all of the lane's workers. This caps
+  concurrency, not cohort size or pending work. Use array concurrency limits and
+  divide the allowance among concurrent arrays; handing work to another agent
+  does not create another allowance, and managers sharing an account coordinate
+  their combined load. Do not cancel useful work just to get under a newly
+  adopted limit.
+- Space `sbatch` submissions across cooperating agents that share an account,
+  with one submission owner per lane. Prefer a few array submissions over a loop
+  that submits one job per case.
+- Pack small cases into restartable shards of minutes of useful work, sized from
+  representative throughput, rather than a batch job per case, check, or tiny
+  stage. Keep per-case completion records so a preemption repeats only
+  unfinished work. Batch only compatible resource requests.
+- An array reduces submission calls, but each element is still scheduler work.
+  Use larger case batches per element, bounded array concurrency, and bounded
+  submission waves rather than tens of thousands of tiny tasks. Reuse a
+  compatible existing allocation through a few long-lived workers when
+  authorized; do not replace an `sbatch` storm with an `srun` storm.
 - Share queue snapshots and use one watcher per job. Query all relevant IDs in
-  one call, normally no more often than every **60 seconds** while unchanged.
-  On controller timeouts or rate-limit/backoff responses, slow down and reconcile
-  the original submission handle before retrying. Never duplicate a submission
-  merely because its RPC is taking a long time.
+  one call, at most about once a minute while unchanged. On controller timeouts
+  or backoff responses, slow down and reconcile the original submission handle
+  before retrying. Never duplicate a submission because its RPC is slow.
 
 ## Submit Or Resubmit Jobs
 
@@ -146,10 +141,6 @@ limits. Honor a stricter site or project limit.
   policy so the next agent does not re-derive it from `scontrol`.
 - Preemption on borrowed capacity is the arrangement functioning, not a fault
   to engineer around. Make startup cheap and checkpoint early instead.
-- Do not infer that direct priority capacity is unavailable merely because a
-  shared persistent-allocation broker has no active holder or slots. Check the
-  direct scheduler route independently; brokers and direct Slurm access are
-  distinct capacity surfaces.
 - Prefer the standard non-preemptible partition or QoS first when it is available.
 - Use preemptible capacity when:
   - standard capacity is full and you need overflow,
@@ -214,14 +205,13 @@ a substitute for preflight validation.
 That preflight must execute **every artifact the job writes** before its first
 scientific kernel, the run README included, on the submitting host. A preflight that
 validates inputs and stops short of writing the outputs passes a run that cannot
-start: a stale provenance key in a README writer aborted an entire array having
-touched no science, twice in one day, and each loss was seconds of headnode work
-away from being caught.
+start: a stale provenance key in a README writer can abort an entire array before
+it touches any science, when seconds of headnode work would have caught it.
 
 Put the submitted script and its `--output`/`--error` paths on storage the compute
 nodes mount, never `/tmp` or an agent's session scratchpad on the login node. A
 compute node cannot see the login node's `/tmp`, so the job fails in seconds with
-no log to explain it; this cost three submissions in one day.
+no log to explain it.
 
 Size monolithic cohort walltime from measured representative throughput plus
 reducer and finalization headroom, and exercise the actual finalize path against
@@ -254,16 +244,16 @@ it, not the only place it applies.
 - Long shards resume only from validated case-complete artifacts, release case-local
   memory, and account for every input exactly once — as processed, as scientifically
   excluded with a typed reason, or as failed.
-- For restartable work on opportunistic capacity, submit **once** using the site
-  profile's comma-separated opportunistic partitions, QoS, and typed GRES, and let
+- For restartable work on opportunistic capacity, submit **once** listing the
+  site note's opportunistic partitions, QoS, and typed GRES together, and let
   the scheduler choose. Do not hard-code one partition or duplicate submissions to
   chase capacity; split submissions only for a genuine hardware, policy, dependency,
   or resource difference.
 
 ## Treat Backlog As Normal
 
-Useful jobs may sit pending while running concurrency stays within the limit
-above; pending work does not consume that running-task allowance. Treat
+Useful jobs may sit pending while running concurrency stays within the lane's
+limit; pending work does not consume that running-task allowance. Treat
 `PD(QOSMaxJobsPerUserLimit)`, `PD(Resources)`, and similar backlog as normal
 queueing unless the logs or your instructions say otherwise.
 

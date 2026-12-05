@@ -104,6 +104,8 @@ Before deleting or retiring code, gather enough evidence to explain why it is sa
 - Use lab notebooks to answer whether a scientific direction was abandoned, replaced, or protected. Do not use them alone to decide whether a file is safe to delete: failed experiments may leave reusable infrastructure, and active mechanisms may have old failure notes for earlier versions.
 - Inspect `git log -- <path>` and nearby comments for ownership/history.
 - Confirm there is a surviving owner or replacement path when removing a duplicate.
+- **Liveness is not a property of the tracked tree.** `git grep` omits untracked files unless told otherwise, so a module whose only callers are uncommitted work in progress scans as unreferenced. Search untracked files too.
+- A module named only in a hashed execution-surface declaration (a list of files whose hashes pin a run) has zero importers and is still load-bearing: deleting it raises at run start, which no import check can see. Validate a retirement by running the execution-path check, not only by importing what survived. After removing or rerouting dependents, import-check the surviving entrypoints.
 - Confirm the target is not source data, experiment provenance, a completed-run record, or an artifact family protected by local instructions.
 - Keep code that supports any publication: a submitted or published paper, abstract or poster. That covers the stages that produced its numbers and figures, their configs, the modules they reach and the figure renderers. Trace each publication's numbers to the runs behind them, and the runs to the code at HEAD. Where the paper declares its numbers in a claim-to-artifact system such as Attest (`attest.json`, `numbers/artifacts.json`, `numbers/claims.json`), start from those declarations; otherwise use its claim ledger, source list or figure receipts. A pinned commit preserves the exact producer, but readers, reviewers and a code release need the code in the live tree. The project's local instructions say where its publications live; if they don't, ask before deleting anything near published work.
 
@@ -187,27 +189,19 @@ Lead with the maintenance result:
 - Residual risk and the next 1-3 highest-yield maintenance candidates.
 - The single best next-pass recommendation, including target area, evidence or expected yield, risk, and validation scope. Always include this after a maintenance pass, even when not asked explicitly.
 
+## Keep Maintenance Separate From Active Work
 
-## Keep Maintenance In Its Own Lane
+Unless the project says otherwise, a cleanup backlog does not authorize
+maintenance during scientific, implementation, experiment, or coordination work.
+Run a maintenance pass when the user asks for one, as its own session or worker,
+so it does not consume the attention of whoever owns the active work. If it
+collides with an active owner, a frozen artifact, or a decision only the user can
+make, report that exception.
 
-A cleanup backlog does not authorize or require maintenance during scientific,
-implementation, experiment, or mission-control work. A research manager must not
-start, supervise, review, integrate, or routinely report maintenance agents while an
-active scientific outcome remains.
-
-Maintenance runs only in an explicitly dedicated maintenance session or manager that
-the user starts or authorizes. That owner manages its workers, commits, notebook
-ledger, and reporting end to end, without consuming the research manager's attention
-or agent slots. If concurrent maintenance creates a material collision with an active
-scientific owner, a frozen-artifact risk, or a user-only authority question, report
-only that exception and otherwise keep the lanes isolated.
-
-Message other managers only when necessary: when a change needs an owner's
-approval and cannot proceed without it, or when the owner asked for the result.
-Batch questions into one message, and do not chase or send follow-ups. Put
-receipts, FYIs and status in the maintenance notebook, where owners can read them
-when they choose. Maintenance is a side lane; every message spends attention
-another lane needs for its own work (Anna, 2026-11-11).
+Message other owners only when a change needs their approval or they asked for
+the result. Batch questions into one message and put receipts and status in the
+maintenance notebook, where owners can read them when they choose; every message
+spends attention another workstream needs.
 
 Deleting what your own change supersedes is not maintenance and is not restricted by
 this rule; see `research-code-parsimony`.

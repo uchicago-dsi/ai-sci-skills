@@ -21,10 +21,8 @@ When using this skill, structure the reasoning as:
 4. Best explanation: the most plausible mechanism right now.
 5. Falsifier: one observation that would seriously weaken that explanation.
 6. Decision impact: what changes, or why nothing changes.
-7. Baseline disposition: whether the nearest valid baseline remains active or
-   has been superseded, and by what evidence.
-8. Falsification scope: the exact hypothesis or changed delta rejected, plus
-   the parent method or unchanged components that remain live.
+7. Baseline and scope: whether the nearest valid baseline remains active, and
+   exactly which delta was falsified, as `decision-gates` defines.
 
 ## Apply These Rules
 
@@ -36,19 +34,6 @@ When using this skill, structure the reasoning as:
 - Ask whether the finding is strong enough to change the next action.
 - If the result does not change the decision, say so explicitly.
 - If the result contradicts the current story, update the story.
-
-## Preserve The Best Baseline
-
-- Keep the best valid baseline active until a prospectively defined successor
-  beats it on the same decision readouts.
-- Attribute a failure only to what changed relative to that baseline. Failure
-  of an additive rescue rejects the rescue or combination, not the retained
-  baseline.
-- Before pivoting, name the baseline, changed delta, result, exact hypothesis
-  falsified, hypotheses not falsified, and retained active path.
-- Scope stop rules narrowly. Do not retire a successful parent method because
-  a broader extension or challenger failed unless that parent was directly
-  retested and failed.
 
 ## Sanity-Check Findings
 
@@ -71,7 +56,6 @@ When using this skill, structure the reasoning as:
 - If the finding is believable and consequential, state the changed plan.
 - If the finding is believable but not consequential, state that no plan change is warranted.
 - If the finding is not yet believable, state the next falsifier or sanity check.
-
 
 ## Verify The Element Set Before Comparing Numbers
 
@@ -103,8 +87,8 @@ medians and a paired ratio, and treat a difference that survives neither as abse
   metric's owner settles it. For decision-relevant values, report both the raw
   fraction and the percentage explicitly.
 - When merging CSV-backed metrics, select numeric cells value by value rather than
-  inferring a whole column from one row. Missing string identifiers deserialize as
-  `NaN` and must never enter a numeric aggregation.
+  inferring a whole column from one row; `research-code-parsimony` covers what
+  serialization does to types, including missing identifiers read back as `NaN`.
 
 ## Make QC Galleries Show The Edges
 

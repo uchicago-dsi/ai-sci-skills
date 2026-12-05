@@ -66,6 +66,19 @@ further use of a mechanically valid candidate. Preserve weak signals, because la
 improvements, combinations, or subgroup analyses may reveal utility — while
 labeling their evidential strength accurately.
 
+## Keep The Best Valid Baseline
+
+Keep the best valid baseline active, as an explicit arm or an immutable
+comparison, until a prospectively defined successor beats it on the same
+decision readouts. For every candidate, name the exact delta from that baseline
+and what remains active if the delta fails.
+
+Attribute a failure only to what changed. Failure of an additive rescue or a
+broader variant retires that addition or combination, not an unchanged parent
+method that was not itself retested. Before pivoting, name the baseline, the
+changed delta, the result, the exact hypothesis falsified, the hypotheses not
+falsified, and the path that stays active.
+
 ## Scope A Negative Result To What Was Tested
 
 Scope negative results to the exact formulation, role, and claim tested. Before
@@ -76,7 +89,6 @@ keeping the best valid baseline. Failure as a standalone replacement does not by
 itself falsify conditional utility. Reassess source availability against each
 consumer's minimum information contract: evidence inadequate for a first-pass
 estimate may still support a baseline, tail, or QC role.
-
 
 ## Form The Feasible Set Before You Pick A Winner
 

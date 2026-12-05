@@ -1,128 +1,51 @@
 ---
 name: training-run-hygiene
-description: "Make scientific training visible and recoverable through scale-free loss histories, validation/task curves, early stopping, shared MLflow metrics/QC and full-cohort health checks. Use when launching, resuming, monitoring or reviewing a scientific training run, or onboarding its saved outputs into MLflow."
+description: "Make scientific training visible and recoverable through scale-free loss histories, validation/task curves, early stopping, experiment-tracker metrics/QC and full-cohort health checks. Use when launching, resuming, monitoring or reviewing a scientific training run, or publishing its saved outputs to an experiment tracker."
 ---
 
 # Training Run Hygiene
 
 A completed run is not a healthy one. Every rule here exists to make "this model
-is not learning" visible while the run is still cheap to stop.
+is not learning" visible while the run is still cheap to stop. Terminal-state
+sweeps and gates asserting that a loss is finite and a gradient nonzero all pass
+for a run that trained to a constant: nonzero is not decreasing and finite is not
+improving. On each monitoring pass, read the scale-free loss against its no-skill
+reference and the spread of any latent or parameter field, and report a run that
+is not learning as a failure even though nothing crashed. Detecting this is the
+agent's job, not the user's.
 
-## Publish Training And QC To The Shared MLflow Dashboard
+The requirements below are defaults for new training pipelines. A project's own
+rules on tracking, validation or QC take precedence where they differ.
 
-Use MLflow for new scientific training experiments and onboard currently running
-experiments from their saved outputs. Keep each experiment's canonical output
-directory authoritative: metrics, histories, checkpoints and QC stay there.
-Tracking is a derived index; a server outage must not lose local results or force
-an otherwise recoverable training job to fail.
+## Publish To The Project's Experiment Tracker
 
-Use one shared server rather than a server per manager. On CRI, read the maintained
-setup and onboarding instructions in
-`/gpfs/data/karczmar-lab/hfdp/docs/sites/randi.md`; reuse its server,
-environment, exporter and backup owner. Those host-specific details are not
-defaults for other clusters. Do not restart shared infrastructure to onboard a lane.
+Use the project's experiment tracker (MLflow, Weights & Biases or similar) when
+it has one, and publish scale-free loss histories, validation and task curves,
+and saved QC there so a reader can judge a run without opening its directory.
+The experiment's output directory stays authoritative: the tracker is a derived
+index, and an outage must not lose results or fail a recoverable job.
 
-- Name the MLflow experiment `<lane>-<manager>`, with stable lowercase names, such as
-  `vanguard-hal`. Each logical experiment is a run across scheduler allocations;
-  related experiments share a `group`. Record `manager`, `lane`, `experiment_dir`
-  and a nonempty plain-language `config.description` for every run. Publish the
-  description as its MLflow run note. Explain the scientific question, main knob,
-  current role and pending QC. Verify the saved note after publishing.
-- Check evaluation execution and dashboard enrollment separately. Before launching
-  a scientific run, verify that its exact `experiment_dir` and every planned task
-  artifact are mapped in the configured publisher registration to the common
-  metric keys. An ancestor, sibling or historical evaluation directory does not
-  cover a new output root. Enroll runs actually being launched; preserve existing
-  run identities. Verify the first saved measurements through the server when it
-  is available.
-- Publish training/validation losses, applicable task metrics, the canonical
-  learning curve and applicable saved qualitative QC. Namespace metric keys by
-  quantity and role. Use clear `train` and `eval` labels, not a metric role named
-  `selection`. Explain in descriptions/tables when eval is used for checkpoint
-  selection and therefore is not an untouched test; preserve the underlying split.
-  Record trained versus evaluated checkpoint, pending/failed readouts, denominator
-  and selected versus latest checkpoint. Label missing scores pending, failed or
-  unavailable as appropriate; never substitute zero.
-- Use one shared tracking adapter to publish held-out metrics with the `/eval`
-  suffix; normalize incoming `/val` there so future runs cannot split the same
-  endpoint across two charts. Keep validation/test roles in run metadata and
-  preserve distinct endpoints and units, such as breast versus patient AUC.
-  Check the published metric keys after onboarding a run. Replace superseded
-  dashboard entries when migrating names; preserve authoritative run artifacts.
-- Keep evaluation names common across procedures: metric keys identify the
-  quantity, dataset/endpoint and split, while the run name/config identifies the
-  encoder, pooling, readout and other method choices. Two pooling/readout arms
-  sharing a trained checkpoint are separate logical runs on the same task plots,
-  not separate metrics such as `dataset_mean/val` and `dataset_panther/val`.
-  Only combine scores whose cohort, endpoint and measurement definitions match;
-  retain denominators and any genuine protocol differences in run descriptions.
-  When replacing an indexed layout, backfill the common metrics and remove its
-  superseded dashboard entries, preserving canonical experiment artifacts.
-- Preserve evaluation names across runs. Change a name only when the measured
-  quantity, evaluation population/split, preprocessing, inference or aggregation
-  actually differs; explain that difference. Do not create method-specific names
-  for the same evaluation. Overlay comparable runs on the same metric plot.
-  Breast BCE, tissue soft-Dice loss, and vessel-only native Dice are different
-  quantities. Epoch means and individual-update losses are different aggregations:
-  compare like with like, label the x-axis/unit explicitly, and never connect stage
-  resets or resumed prefixes as one trajectory. Do not merge genuinely different
-  fixed-crop and sampled-crop eval losses just to make their labels match.
-- **Use line plots for learning histories.** Show singleton summaries, counts,
-  categorical readouts and histogram bins as tables.
-  This applies to new registrations and existing dashboard views across lanes.
-- Show comparable training and validation checkpoint metrics together, with stable
-  run colors and distinct labeled line styles for the data roles. Preserve exact
-  metric names and separate augmented crop objectives from full-cohort native
-  readouts. Sparse validation points must remain visible and unsmoothed; do not
-  imply evaluation through a later training step. Verify actual rendered curves
-  for the selected runs before calling dashboard onboarding complete.
-- Use information tables for epochs completed, optimizer updates, presentations
-  or augmented examples seen, batch size, participant counts and pending readouts.
-  Do not turn these counters into bar charts or redundant epoch-versus-step plots.
-  Keep distinct trained stages explicit in tables and metric quantities or run names.
-  Retain the full numerical histories; use complete-epoch means for epoch overlays,
-  with update-level detail available separately. The shared exporter can suppress
-  coordinate metrics with `step_metric: null`. Publish progress and coverage as
-  structured MLflow artifacts and verify access through the dashboard.
-- Save QC images in their experiment directory and register path, key, step and
-  caption with the shared publisher. Use immutable epoch filenames for galleries.
-  Publish reviewed images to private MLflow storage with their captions. For large
-  galleries, publish the index and representative QC to avoid duplicating all
-  canonical pixels. Preserve historical checkpoint and image identities.
-- For live or pinned runs, use a separate incremental exporter of saved reduced
-  tables and existing PNGs. The shared importer reads CSV, newline-complete JSONL
-  scalar records and single-object JSON summaries, exporting only explicitly mapped
-  metrics. Skip absent pending summaries only when declared optional; malformed
-  records remain errors. Declare the actual step metric/unit (for example optimizer
-  updates rather than epochs), and use the existing reduction owner for other formats. Preserve execution pins, environments, splits and
-  stopping rules. Backfill genuine saved history, retain original checkpoint/step
-  identities, and tolerate late asynchronous results without duplicate delivery.
-  Do not fabricate missing training losses or rewrite historical artifacts.
-- Run saved-output export in the dedicated MLflow environment. This keeps tracker
-  dependencies outside trainers and preserves pinned execution environments.
-- Use the existing read-access policy and protected write credentials; keep tokens
-  out of code, notes and agent mail. Do not enable cloud uploads or public sharing
-  as a side effect. Server-local URLs only work on the server host unless a
-  deliberate route/tunnel exists. Apply project privacy policy to exported pixels,
-  embedded labels, config, notes and metric names as well as image captions.
+- Keep metric names stable across runs and procedures, so comparable runs overlay
+  on one chart; change a name only when the measured quantity, population,
+  preprocessing or aggregation actually differs.
+- Use line plots for learning histories and tables for counts, singleton
+  summaries and categorical readouts.
+- Label a missing score pending, failed or unavailable; never substitute zero.
+  Say when a validation split also selects checkpoints.
+- Keep credentials out of code, notes and agent mail, and apply the project's
+  privacy rules to exported images, captions, configs and metric names.
+- Verify real saved values and representative images through the tracker before
+  calling a run published.
 
-Before reporting a lane onboarded, verify real saved values and representative
-images in its project, a repeated unchanged export without duplicate records,
-refresh after new output, and automatic exporter startup. Report missing QC or
-network access explicitly. Tracking makes existing QC visible; it does not replace
-the validation, plotting, early-stopping and provenance requirements below.
+Server, exporter, naming and onboarding details belong in the project's site
+notes.
 
 ## Save Training And Validation Together
 
-Every experiment involving learning must run validation and automatically save a
-training-and-validation curve in its canonical output directory. Use `run-provenance`'s
-one-directory contract: asynchronous readouts and QC belong under the same
-experiment root as its checkpoints and logs.
-
-Before launching a new learning experiment, require `run-provenance`'s automatic
-reproduction bundle in that root: a runnable README, the complete effective config,
-Git revision/status/diffs, and environment and input identities. Preserve these
-records across resumes; this does not require retrofitting historical experiments.
+Every experiment involving learning runs validation and automatically saves a
+training-and-validation curve in its canonical output directory, with the README
+and reproduction bundle that `run-provenance` requires before launch.
+Asynchronous readouts and QC belong under the same experiment root.
 
 Declare the validation owner, fixed readout recipe, first evaluation and refresh
 cadence in the run config before launch. Plot training and validation as distinct
@@ -145,25 +68,28 @@ sources are bound to the intended experiment. Include the output-directory link 
 
 ### Keep One Canonical Curve
 
-Use one canonical `learning_curve.png` per experiment, at its output root,
-containing both training and validation panels. Training and asynchronous
-validation feed one rendering owner, which refreshes this same file atomically.
-Before validation completes, the figure shows training with validation explicitly
-pending; completion fills in that figure rather than creating a second version.
+Keep one canonical learning-curve figure per experiment at its output root, such
+as `learning_curve.png`, containing the optimization loss and the same task
+metric on training and validation data on separate axes. For segmentation, show
+training and validation Dice beside the loss; patch objectives alone are not
+segmentation validation. Use the same deterministic inference recipe,
+aggregation and fixed eligible membership for both metric series.
+Training-set evaluation is descriptive fit, not evidence of generalization.
 
-Do not keep parallel training-only and training-plus-validation learning curves,
-separate evaluator curve directories, or copies named for readability revisions
-or checkpoint snapshots. Preserve numerical histories and checkpoint metrics so
-the canonical figure can be regenerated without saving redundant plot variants.
-Additional QC figures must answer a distinct question, rather than repeat panels
-already in the canonical curve. Link the canonical curve from the root README
-and experiment updates. Apply this convention to new work; do not rewrite frozen
-historical run artifacts or a live execution checkout to retrofit it.
+Training and asynchronous validation feed one rendering owner, which refreshes
+that file atomically. Before validation completes, the figure shows it as
+pending; completion fills in the same figure. Do not keep parallel
+training-only and training-plus-validation curves, per-epoch snapshots,
+evaluator copies or readability revisions. Preserve the numerical histories so
+the figure can be regenerated. Additional QC figures must answer a distinct
+question. Before calling monitoring complete, confirm in the rendered figure that
+task performance is present on both splits. Apply this to new work; do not
+rewrite frozen historical artifacts or a live execution checkout to retrofit it.
 
-## Implement Early Stopping In Every New Training Pipeline
+## Default To Validation-Based Early Stopping
 
-Every new model-training pipeline must implement validation-based early stopping,
-enabled by default for new runs. Record the monitored metric, optimization direction,
+Give new model-training pipelines validation-based early stopping, enabled by
+default. Record the monitored metric, optimization direction,
 minimum improvement, patience, any warm-up, evaluation cadence and maximum training
 budget in the effective config before launch. Express patience in completed eligible
 validation evaluations. Follow `decision-gates` when adopting the numerical scientific
@@ -177,13 +103,13 @@ stop across distributed ranks at a safe checkpoint boundary. Preserve the select
 best checkpoint, record the stopping reason and triggering checkpoint, and drain
 required validation/QC after stopping.
 
-An explicitly prescribed fixed-duration protocol, such as an exact reproduction,
-may disable early stopping with its reason recorded in the config. Keep the
+A fixed-duration protocol, such as an exact reproduction or one the project
+prescribes, may disable early stopping with its reason recorded in the config. Keep the
 implementation available, and preserve already frozen live-run stopping policies.
 
 ## Run Validation In A Separate Process And Drain Its Backlog
 
-Validation runs in a separate process from training, consuming immutable,
+By default, validation runs in a separate process from training, consuming immutable,
 atomically published checkpoints. The training loop publishes durable requests
 and continues; it does not run downstream fitting or evaluation inline. Separate
 processes may share an allocation when resources permit, but must not duplicate
@@ -214,9 +140,9 @@ Every validation worker is a backlog drainer, not a one-checkpoint job:
 
 Before training starts, require the validation recipe, cadence, worker/dispatcher
 binding, output paths and curve settings in the effective config. Fail before
-expensive execution when these are absent. Validation and curves are mandatory
-for new experiments, including ablations; changing the method must not bypass
-this common path.
+expensive execution when these are absent. Treat validation and curves as
+required for new experiments, including ablations; changing the method must not
+bypass this common path.
 
 ## Reuse One Base QC Implementation
 
@@ -234,7 +160,7 @@ for a plot. Training, asynchronous validation and QC workers consume the same
 recorded measurements and plotting owners. Keep common readout settings fixed
 across checkpoints and ablations.
 
-All example/image QC uses grids of one complete batch: inputs, augmentations,
+By default, show example/image QC as grids of one complete batch: inputs, augmentations,
 outputs, reconstructions, scores, attention maps and native-detail crops. Include
 every batch member and every applicable consumed view and context/reference role,
 with clear labels. Use the data loader's grouping and configured batch size;
@@ -257,23 +183,6 @@ When replacing duplicated QC, update current callers and remove the superseded
 implementation in the same scoped change. Preserve immutable historical artifacts
 and live execution pins. Shared instructions alone do not establish that existing
 runtime paths have been consolidated; check callers before claiming coverage.
-
-## Show Loss And Task Performance In One Updating Figure
-
-The canonical learning curve contains the optimization loss and the same task
-metric on training and validation data. For segmentation, show training and
-validation Dice beside the loss; patch objectives alone are not segmentation
-validation. Use the same deterministic inference recipe, aggregation and fixed
-eligible membership for both metric series. Training-set evaluation is descriptive
-fit, not evidence of generalization. Label validation used for selection honestly.
-
-One renderer refreshes one stable `learning_curve.png` atomically from recorded
-measurements throughout training and after asynchronous evaluations finish. Use
-separate axes for loss and task performance, label train/validation distinctly,
-and show pending evaluations explicitly. Do not write a plot per epoch or keep
-parallel loss-only snapshots. Preserve numerical histories for reproducibility.
-A figure inspection must confirm that task performance is actually present on
-both splits before calling training monitoring complete.
 
 ## Persist A Scale-Free Training History
 
@@ -311,18 +220,11 @@ Never reconstruct or imply losses that were never recorded.
 
 ## Verify Mechanics, Then Train On The Full Eligible Dataset
 
-Follow `experiment-design`'s full-dataset default. Reuse existing mechanical
-evidence. For an unverified training path, use only a brief real-input check of
-forward/backward execution, finite gradients, geometry, memory, checkpoint writing
-and required diagnostics. Combine checks where possible; repeat only for a named
-repair or unverified path. Do not require small-subset memorization, a favorable
-score, a sweep or a plateau before full-cohort training.
-
-Monitor learning against matched no-skill and non-learned references during the
-full eligible training run. Small-run losses or images establish no scientific
-benefit, method ranking, generalization or lack of potential. Mechanical failures
-justify repair; scientific comparisons use the full eligible cohort with preserved
-splits. Numerical promotion thresholds still require explicit approval.
+Follow `experiment-design` for the full-dataset default and what a mechanics
+check may and may not establish. For an unverified training path, the check
+covers forward/backward execution, finite gradients, geometry, memory,
+checkpoint writing and required diagnostics. During the full run, monitor
+learning against matched no-skill and non-learned references.
 
 ## Run Predeclared, Outcome-Blind Longitudinal QC
 

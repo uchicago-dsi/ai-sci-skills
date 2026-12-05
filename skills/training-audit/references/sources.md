@@ -49,8 +49,9 @@ rather than assuming the GitHub and hosted versions match.
 
 ## Framework-specific execution details
 
-PyTorch **2.6** documentation, selected to match the Prima runs under review;
-recheck the installed version for another project or a newer environment.
+PyTorch **2.6** documentation, selected to match the runs under review when this
+was written; recheck the installed version for another project or a newer
+environment.
 
 - [Automatic mixed precision examples](https://docs.pytorch.org/docs/2.6/notes/amp_examples.html):
   read unscaled-gradient/clipping, accumulation and multiple-optimizer sections.

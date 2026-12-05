@@ -42,11 +42,10 @@ moment code is copied; those obligations cannot wait for publication.
 Prefer a meaningful package hierarchy over a flat directory of long,
 repeated-prefix filenames. When several modules belong to one scientific or
 contract family, let the directory carry that context and give the modules
-short role names: for example,
-`training/concentration_field/diffusion/runtime.py` rather than
-`training/concentration_field_diffusion_runtime.py`. A separate
-`training/physics_field/direct_inverse/` can own its own data, objective, and QC
-modules; genuinely shared training infrastructure stays at the shared level.
+short role names: for example, `training/segmentation/unet/runtime.py` rather
+than `training/segmentation_unet_runtime.py`. A separate
+`training/classification/` can own its own data, objective, and QC modules;
+genuinely shared training infrastructure stays at the shared level.
 Group by cohesive ownership, not chronology, and add depth only when it makes
 navigation and responsibilities clearer. Do not create speculative package
 trees or duplicate a family merely to achieve symmetry.
@@ -63,15 +62,21 @@ through their pinned commits, not duplicate source at HEAD.
 
 ## Cut Over Instead Of Layering
 
-When a change genuinely supersedes an existing implementation, retire it in the same scoped change:
+Deleting what your change supersedes is part of that change, not maintenance, and
+maintenance-lane rules do not restrict it. When a step replaces a mechanism,
+estimator, renderer, config, or owner, in the same commit:
 
-- check executable readers — imports, configs, launchers, actively used notebooks, CI, current instructions; historical provenance mentions alone are not live callers;
-- reroute live callers to the current owner;
-- remove the superseded executable route along with helpers, flags, and declarations only it used;
+- check executable readers — imports, configs, launchers, actively used notebooks, CI, current instructions; historical provenance mentions alone are not live callers. `maintenance-pass` lists the liveness evidence that settles whether a path is still read;
+- reroute every live caller to the current owner;
+- remove the superseded executable route along with configs, helpers, flags, and declarations only it used, and confirm no live reference survives;
 - leave one clear current interface: no alias, shim, or duplicate path unless a transition was explicitly requested;
 - retain scientific evidence — results, provenance, run records, completed-run configs — per local policy, even when the code that produced them goes away.
 
-Retire only what your change supersedes. Note other sprawl you noticed rather than turning the task into a repository-wide cleanup.
+History and the completed run's recorded commit preserve the exact producing
+source, so a superseded path need not stay executable, and a still-runnable
+invalid path is worse than an absent one because a later reader cannot tell which
+is current. Retire only what your change supersedes. Note other sprawl you noticed
+rather than turning the task into a repository-wide cleanup.
 
 ## Review For Sprawl
 
@@ -96,10 +101,9 @@ Report what you added, what you reused, what you retired and on what evidence, a
 
 Inspired by [Ponytail](https://github.com/DietrichGebert/ponytail)'s reuse-first approach to avoiding unnecessary code.
 
-
 ## Fail Fast, And Keep One Current Interface
 
-- No silent fallbacks, no hidden defaults outside the config package, no
+- No silent fallbacks, no hidden defaults outside the project's configuration, no
   compatibility shims, deprecated aliases, fallback CLI names, or duplicate
   control paths unless the user explicitly asks for a transition period. Keep one
   current interface and update the callers.
@@ -109,9 +113,9 @@ Inspired by [Ponytail](https://github.com/DietrichGebert/ponytail)'s reuse-first
   key, schema, and signature still agree. Nothing in the current tree needs to keep
   working for older inputs, and a completed run needing its producing commit to
   replay is an acceptable cost, not an objection.
-- So parsimony beats backward compatibility. Delete anything whose only remaining
-  purpose is keeping an older input, artifact, or caller working, and delete it
-  together with whatever declares it so the two cannot disagree. When a problem
+- So parsimony beats backward compatibility: code whose only remaining purpose is
+  keeping an older input, artifact, or caller working goes, together with whatever
+  declares it, as above. When a problem
   surfaces, clean aggressively rather than working around it: remove circular
   imports, generation chains, shims, and duplicated near-copies outright, and accept
   some short-term instability. A bug is cheaper to find and fix than a large body of
@@ -124,19 +128,6 @@ Inspired by [Ponytail](https://github.com/DietrichGebert/ponytail)'s reuse-first
 - The one thing that earns its place is a field or branch a live owner actually
   reads. Establish that with a search rather than assuming, and say which readers
   you found.
-
-## Delete What Your Own Change Supersedes
-
-Deleting what your change supersedes is part of that change, not maintenance. When
-a step replaces a mechanism, estimator, renderer, config, or owner, remove the
-superseded implementation, its configs, and the helpers it alone used **in the same
-commit**, reroute every live caller, and confirm no live reference survives.
-
-History and the completed run's recorded commit preserve the exact producing
-source, so a superseded path need not stay executable — and a still-runnable
-invalid path is worse than an absent one, because a later reader cannot tell which
-is current. This does not require a maintenance session and the maintenance-lane
-rules do not restrict it.
 
 ## Remove One-Off Editing Helpers
 
@@ -218,21 +209,6 @@ object you are about to write tests the wrong half; the defect lives in the roun
   place, but report them through concise aliases where possible.
 - Keep canonical paths copy-pasteable on one line without ellipses; define a concise
   variable such as `RUN=...` for nested artifacts.
-
-## Retire Code Safely
-
-- Before deleting a script or shared module, search its importers, wrappers,
-  configs, and active docs; remove or reroute dependents in the same change, then
-  import-check the surviving entrypoints.
-- **Liveness is not a property of the tracked tree.** `git grep` omits untracked
-  files unless told otherwise, so a module whose only callers are uncommitted work
-  in progress scans as unreferenced. Three separate retirements in one session
-  deleted live modules for exactly this reason, and the affected work had no run
-  evidence either, because its run had not happened yet.
-- A module named only in a hashed execution-surface declaration such as
-  `EXECUTION_FILES` has zero importers and is still load-bearing: deleting it raises
-  at run start, which no import check can see. Validate a retirement by running the
-  execution-path check, not only by importing what survived.
 
 ## Do Not Edit A File A Process Is Executing
 

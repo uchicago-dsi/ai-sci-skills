@@ -29,8 +29,8 @@ work can proceed. Release any explicit hold as soon as that operation ends.
 ## Stage And Commit As One Action
 
 `git add` followed by a separate `git commit` is two actions, and another owner's
-commit can land between them however fast you are. That absorbed two agents' work
-in one day, one of them a 417-line file that ended up inside an unrelated commit.
+commit can land between them however fast you are, and your staged work then
+ends up inside an unrelated commit.
 
 So either run validation *before* staging, or hold the change unstaged until the
 commit is issued:

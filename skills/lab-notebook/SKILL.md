@@ -13,56 +13,16 @@ description: "Write concise research goals and designs and maintain lab notebook
 - Prefer one low-friction chronological record plus a sparse current-summary layer.
 - Reuse the project's existing notebook pattern instead of inventing a new structure.
 
-## Pair Lane Goals With Their Notebook
+## Keep Plans Out Of The Log
 
-Each durable lane has one notebook for evidence and one matching goals file for
-its current objective and plan. Derive the goals name from the registered notebook.
-
-Keep one linked design for the approach the lane is pursuing. Apply
-[Humanize’s design-doc register](../humanize/registers/design-doc.md) whenever
-writing or revising a goal or design, including routine edits. Manager setup and lane-index links follow
-[mission-control onboarding](../mission-control/SKILL.md#onboard-every-manager-into-a-lane).
-
-Goals are not logs. Put every goals file in the project's goals directory,
-`docs/goals/` unless the project already has one, never under `logs/`. Name it
-for the lane stem: the notebook's basename with any notebook role removed.
-
-- `lab_notebooks/` or `notebooks/` directory: keep the filename.
-- `lab_notebook` or `notebook` in the filename: drop that role and its joining
-  underscore. Do not append `goals` to the stem.
-- No role marker: use the same basename.
-
-Keep the notebook where it is; only the goals file follows this rule.
-
-| Lane notebook | Matching goals file |
-| --- | --- |
-| `docs/lab_notebooks/concentration_models.md` | `docs/goals/concentration_models.md` |
-| `logs/mammography_foundation_model_notebook.md` | `docs/goals/mammography_foundation_model.md` |
-
-The user steers from the goals file. State the outcome, the next experiment or
-action, and how the user will judge it. Include a dependency, open decision, or
-deferred milestone when it changes the next action or priority.
-
-The design describes what the lane is trying to implement now. Keep the chosen
-approach and the decisions that affect what to build. Link to a runbook or code
-for procedures and implementation details.
-
-Record completed work, results, failed attempts, dated status, and evidence behind
-decisions in the notebook. When updating a goal or design, replace superseded
-steps. Move any missing history to the notebook and link to evidence already there.
-
-Link the pair in both directions. Keep subgoals and parallel-worker assignments
-inside the one goals file; do not create separate restart, next-steps, agent-named
-or per-subgoal plans. Keep experimental procedures in their existing owners and
-link them from the goals file. Record results and decisions in the notebook;
-link the goals instead of copying their current checklist into the log.
-
-When replacing an existing active plan, move its content to the matching goals
-file and update its current links in the same change. Leave one live copy, with
-a link at a former mixed-purpose document when that document still owns other
-content. Preserve historical evidence and recorded provenance paths. Do not create
-empty goals files for every lane or rename another owner's active files without
-coordinating that migration.
+If the project keeps goals or design documents beside its notebooks, the goals
+file holds the current objective and next steps, the design holds the chosen
+approach, and the notebook holds what happened and the evidence behind each
+decision. Link them both ways. When updating a goal or design, replace
+superseded steps and move any missing history to the notebook. Write goals and
+designs with [humanize](../humanize/SKILL.md) in its
+[design-document register](../humanize/registers/design-doc.md). Follow the
+project's own naming and location rules for these files.
 
 ## Choose The Notebook Shape
 
@@ -125,7 +85,6 @@ For each meaningful experiment, debugging step, or job intervention, capture:
 - Do not record an interpretation without enough evidence to re-check it later.
 - Do not duplicate the full chronological detail into the summary.
 
-
 ## Search The Notebook Before Proposing
 
 Before suggesting a new experiment or debugging direction, search the routed
@@ -144,16 +103,12 @@ probe that changed a decision, or that failed informatively, does.
 Log submit, cancel, resubmit, and result events immediately, with the run path, job
 ID, config path, hypothesis, takeaway, and next step.
 
-## Write To The Lane That Owns The Work
+## Write To The Workstream That Owns The Work
 
-Lanes are durable workstreams. A transient session or subagent appends to the lane
-whose work it is doing, rather than opening its own notebook, and a genuinely new
-durable lane registers in the lane index before it gets a notebook.
-
-Each lane notebook has one current staging and commit owner under the
-`shared-checkout-git` rule. Work spanning lanes records the entry in the lane that
-owns the decision, and links the authoritative run root and provenance rather than
-duplicating the entry in each lane.
+A transient session or subagent appends to the notebook of the workstream whose
+work it is doing rather than opening its own. Work spanning workstreams records
+the entry where the decision is owned and links the run root and provenance
+rather than duplicating the entry.
 
 ## Translate Run Names Into Plain English
 

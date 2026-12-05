@@ -8,44 +8,20 @@ description: "Coordinate multiple long-running agents or workers while preservin
 Maintain the global objective while workers execute bounded tasks. Treat
 steering as a control signal, not a FIFO inbox.
 
-## Onboard Every Manager Into A Lane
+## Onboard Into The Project's Lanes
 
-Before independent lane execution, every new manager completes this setup. On a
-restart, verify and update the existing records; do not create duplicate lanes or
-plans. Bounded workers use their manager's lane, goals and design.
+Before independent work, a new manager binds its own durable name with
+[agentcomm](../agentcomm/SKILL.md), verifies it in the roster, and consumes its
+inbox; it never takes another live identity. If the project keeps a lane index,
+goals or design documents, complete its onboarding as its `AGENTS.md` routes it.
+On a restart, verify and update existing records rather than creating duplicate
+lanes or plans. Bounded workers use their manager's lane.
 
-1. **Register in AgentComm.** Bind your own durable name using
-   [agentcomm](../agentcomm/SKILL.md), verify it in the roster, and consume your
-   inbox. Claude also registers as that name. Never take another live identity.
-2. **Register in the project's lane index.** Read the table routed by `AGENTS.md`;
-   HFDP uses `docs/lab_notebooks/README.md`, Prima uses
-   `docs/model_development/lanes.md`. Reuse your existing row or add the lane,
-   scope, manager, status, and links to its notebook, goals and design. Check
-   overlapping ownership before adding a row; resolve a substantive conflict
-   with the user. If the project has no index, create a short one in its docs and
-   route to it from `AGENTS.md`. Re-read the table immediately before editing.
-3. **Draft current goals.** Follow [lab-notebook](../lab-notebook/SKILL.md) for
-   the paired goals/notebook locations. State the outcome, next assignable steps,
-   dependencies, completion conditions and open decisions. Drafting a file does
-   not activate a persistent goal or authorize new work.
-4. **Ensure the lane has a design document.** Reuse its existing document or
-   create one in the project's layout. Describe the chosen approach, inputs,
-   outputs and the few comparisons actually planned. Mark what is built, planned
-   and open. Link goals/design to each other and from the lane row. Keep history
-   in the notebook and unused alternatives in existing literature or ideas notes.
-
-**Humanize goals and design on creation and every revision.** Read and apply
-[humanize](../humanize/SKILL.md) with its
-[design-document register](../humanize/registers/design-doc.md), even without an
-explicit `/humanize` request. Write for the person deciding whether they agree
-with the plan: plain language, defined terms, short sections, current decisions
-and concrete next steps. The reader should not need the code or prior conversation
-to understand what will be built and why. Remove superseded plans from current docs.
-
-Verify links and commit/push your files using
-[shared-checkout-git](../shared-checkout-git/SKILL.md). Finish validation before
-brief index coordination; onboarding does not reserve main or block disjoint
-commits while waiting on checks or reviews.
+Write goals and design documents for the person deciding whether they agree with
+the plan, using [humanize](../humanize/SKILL.md) with its
+[design-document register](../humanize/registers/design-doc.md): plain language,
+defined terms, current decisions and concrete next steps, with superseded plans
+removed. Commit through [shared-checkout-git](../shared-checkout-git/SKILL.md).
 
 ## Establish The Current Control State
 
@@ -143,10 +119,9 @@ material resources, and whether the user authorized that action.
 
 ## Preserve Mission-Control Focus
 
-For new sub-agents, Anna's current default is Terra (`gpt-6.1-terra`),
-including nested delegation. Select it explicitly unless Anna requests another
-model. When the tool requires `fork_turns="none"` for a model override, supply
-the task, constraints and relevant artifact paths in the worker's prompt.
+Use the user's or project's default model for new sub-agents and select it
+explicitly. When the tool requires `fork_turns="none"` for a model override,
+supply the task, constraints and relevant artifact paths in the worker's prompt.
 Leave existing workers on their current models.
 
 Mission control owns:
@@ -160,7 +135,7 @@ Mission control owns:
 Delegate technical investigation, implementation, profiling and execution to
 workers by default. The manager stays focused on the big picture, priorities,
 dependencies and validation of what workers return. This is the normal operating
-mode, not something Anna must request for each task.
+mode, not something the user must request for each task.
 
 Keep a technical task with the manager when delegation would reduce overall
 efficiency: for example, a tiny urgent fix, an indivisible operation already in
@@ -215,9 +190,9 @@ scheduler terminal state, safety condition, or artifact validity.
 
 ## Reconsider Experiment Priority
 
-At a decision-changing result and every four hours while compute is occupied,
-compare each active experiment's expected value from its remaining work with
-the best ready experiment waiting for the same resources. Use one recurring,
+At a decision-changing result, and at the project's review cadence while compute
+is occupied, compare each active experiment's expected value from its remaining
+work with the best ready experiment waiting for the same resources. Use one recurring,
 owner-bound reminder for the lane through existing event or manager tooling.
 Wake the responsible manager once per review, not an agent or model for each
 job. Review sooner when a completed evaluation changes the decision.
@@ -254,7 +229,6 @@ verified.
   conclusion.
 - Use `$handoff` to preserve restartable global state.
 - Use `$bounded-auto-loop` when supervision has a time or iteration budget.
-
 
 ## Treat A Persistent Goal As An Outcome Contract
 

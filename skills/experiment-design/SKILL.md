@@ -9,8 +9,7 @@ description: "Design the smallest useful experiment matrix that separates import
 
 - The purpose of an experiment is to change a decision, not to accumulate runs.
 - Start from the decision that needs to be made.
-- Work backward to the fewest experimental arms that separate the live hypotheses;
-  use the full eligible dataset for each arm.
+- Work backward to the fewest experimental arms that separate the live hypotheses.
 
 ## Use This Output Contract
 
@@ -23,8 +22,8 @@ When proposing an experiment, report:
 5. Predicted outcomes by hypothesis.
 6. Readouts that will decide the result.
 7. Stop rule and follow-up rule.
-8. Baseline inheritance: what remains active if the candidate fails, and what
-   evidence would be required to supersede it.
+8. Baseline inheritance: what remains active if the candidate fails (see
+   `decision-gates`).
 
 ## Apply These Rules
 
@@ -34,15 +33,8 @@ When proposing an experiment, report:
 - Freeze everything not under test.
 - Use the nearest baseline, not a weak or outdated one.
 - If the baseline is unfair, stale, or confounded, fix that before treating the experiment as decision-worthy.
-- Reuse existing mechanics evidence; perform a minimal real-input check only when
-  an unverified execution path needs it, then run the full eligible cohort.
-- Keep the best valid baseline as an explicit arm or immutable comparison until
-  a prospectively defined successor beats it on the same decision readouts.
-- For every candidate, identify the exact delta from the baseline and what
-  remains active if that delta fails.
-- Make stop rules hypothesis-scoped. Failure of an additive rescue or broader
-  variant retires that addition or combination, not an unchanged successful
-  parent method.
+- Keep the best valid baseline and scope stop rules to the tested delta, as
+  `decision-gates` describes.
 
 ## Choose Readouts Carefully
 
@@ -57,8 +49,6 @@ When proposing an experiment, report:
 - Do not broaden the matrix when a smaller check is still ambiguous.
 - Do not run a sweep just because parameters are available.
 - Do not collect outputs you will not actually inspect.
-- A basic mechanics check may catch invalid shapes, gradients, geometry, memory
-  use or outputs before launch. Do not turn it into a small-cohort scientific study.
 
 ## End With A Clear Recommendation
 
@@ -67,20 +57,24 @@ When proposing an experiment, report:
 - State what you are deliberately not running and why.
 - State the baseline disposition and exact falsification scope before pivoting.
 
-
 ## Measure On Every Eligible Unit
 
-Default to the full eligible dataset for training, analyses, comparisons and
-scientific diagnostics. A smaller experiment matrix means fewer arms, not fewer
-participants. Do not substitute a subset for convenience, queue delay, or an
-estimate that a full run will take too long. If a concrete resource constraint
-prevents the full run, explain it and ask Anna before narrowing scientific scope.
+Unless the project sets a different scope, default to the full eligible dataset
+for training, analyses, comparisons and scientific diagnostics. A smaller
+experiment matrix means fewer arms, not fewer participants. Do not substitute a
+subset for convenience, queue delay, or an estimate that a full run will take too
+long. If a concrete resource constraint prevents the full run, explain it and ask
+the user before narrowing scientific scope.
 
 Use at most a minimal basic mechanics check for an unverified path, combining
 real-kernel execution, shape/geometry, gradients, memory and timing checks where
 possible. Reuse that evidence; repeat only to verify a specific repair or newly
-unverified path. Then go directly to the full eligible dataset. Do not build a
-ladder of one-case, few-case and intermediate-cohort runs.
+unverified path. Repair a failed check before expanding that path. Then go
+directly to the full eligible dataset. Do not build a ladder of one-case,
+few-case and intermediate-cohort runs, and do not demand a small-cohort winner
+before the full comparison; establishing benefit is the full experiment's job.
+Preserve any explicit user-approved launch gate rather than inventing one from
+small-run scores.
 
 Small runs support mechanical observations only. Do not use their scores, learning
 curves or visual examples to rank methods, claim benefit or failure, reject a
@@ -93,19 +87,17 @@ not a verdict on the method.
 confirmation sets: full training means every training-eligible participant, not
 training on validation or confirmation data. Resampling-based uncertainty and
 selected illustrations may accompany a full-cohort analysis; they do not replace it.
+Before rejecting a method family, evaluate its strongest mechanically credible
+formulation on the full currently eligible cohort, and record the denominator and
+every exclusion.
 
 ## Run It Only When A Result Would Change The Next Action
 
-- Run a preliminary experiment only when its possible results can change the next
-  action. State the question, what different outcomes would change, and why the
-  existing evidence is insufficient.
-- Scientific uncertainty is resolved on the full eligible cohort. A subset check
-  is justified only by a specific unverified mechanical behavior, not by a desire
-  to see whether a scientific comparison looks promising before running it fully.
-- Do not demand a small-cohort winner before full-cohort comparison. Before
-  rejecting a method family, evaluate its strongest mechanically credible
-  formulation on the full currently eligible cohort; record the denominator and
-  every exclusion.
+Run a preliminary experiment only when its possible results can change the next
+action. State the question, what different outcomes would change, and why the
+existing evidence is insufficient. A subset check is justified only by a specific
+unverified mechanical behavior, not by a wish to see whether a scientific
+comparison looks promising before running it fully.
 
 ## Do Not Train To Satisfy A Ritual
 
@@ -124,11 +116,6 @@ plateau is not.
 Do real scoped work once the code and the data contract are understood. Use toy,
 synthetic, or dry-run checks only where they test a concrete failure mode more
 cheaply than the real path.
-
-Repair a failed mechanics check before expanding that execution path. A mechanically
-valid small check need not show scientific benefit before full-cohort launch;
-establishing that benefit is the full experiment's job. Preserve any explicit
-user-approved launch gate rather than inventing one from small-run scores.
 
 ## References
 

@@ -8,21 +8,16 @@ interpreter would make the hook fail silently and put us back where we
 started.
 
 The problem this solves is not that agents forget to read mail. It is that
-reading and being told there is mail were two different actions, and only the
-second was automated. A hook that previews leaves the unread count and the
-last-read stamp untouched, so peers watching those two numbers see an agent
-that has never read anything, and reasonably conclude their message did not
-land. That cost two round trips in one day, and once cost real work: a peer
-killed two processes, said so by mail, and the mail sat in a mailbox this
-session was not attached to while the processes were relaunched.
+reading and being told there is mail are two different actions. A hook that
+only previews leaves the unread count and the last-read stamp untouched, so
+peers watching those two numbers see an agent that has never read anything,
+and conclude their message did not land.
 
-So this consumes. The `agentcomm` skill forbids a hook from consuming, and
-the reason it gives is sound: a hook that archived mail would destroy
-messages the agent never saw. That reasoning holds only for a hook that
-discards what it read. This one prints every body to stdout, and the harness
-puts stdout into the conversation, so consuming here means the message has
-been delivered to the only place that counts. Nothing is lost that a preview
-would have preserved.
+So this consumes. A hook that archived mail and discarded it would destroy
+messages the agent never saw. This one prints every body to stdout, and the
+harness puts stdout into the conversation, so consuming here means the
+message has been delivered to the only place that counts. Nothing is lost
+that a preview would have preserved.
 
 Two safeguards, because the failure mode of getting this wrong is silent
 message loss:
@@ -108,9 +103,9 @@ def claim_name(name, session_id, cwd):
 
     This is what makes `by_directory` safe to keep. Two agents started in the same
     checkout resolve to the same name, and without this the second consumes the
-    first's inbox and hides it, which no counter afterwards can reveal. That
-    happened twice here in one day. `by_session` prevents it when someone has
-    configured it; this prevents it when nobody has.
+    first's inbox and hides it, which no counter afterwards can reveal.
+    `by_session` prevents it when someone has configured it; this prevents it
+    when nobody has.
 
     A session that cannot be identified is refused rather than allowed to share,
     because an unidentifiable session is exactly the one that cannot be shown to

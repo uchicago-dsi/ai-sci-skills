@@ -10,7 +10,7 @@ description: "Directly monitor long-running jobs or pipelines, classify them as 
 - Babysitting means maintaining an evidence-backed view of whether work is progressing and intervening only when the evidence supports it.
 - Compose this skill with scheduler, experiment, or domain skills. Use those skills for platform-specific commands and this skill for monitoring logic.
 - Reuse the project's existing monitoring signals before inventing a new dashboard or parser.
-- The active agent owns the monitoring loop end to end. Do not hand the work to a separate service, timer, watcher, or one-off agent.
+- The active agent owns the monitoring loop end to end. A watcher may detect an event and wake the agent; only the agent classifies what the event means and decides what to do. `quota-saving-mode` says how to wait between checks without polling.
 
 ## Run The Monitoring Loop Directly
 
@@ -18,10 +18,10 @@ description: "Directly monitor long-running jobs or pipelines, classify them as 
 2. Define progress signals and their expected cadence before polling.
 3. Inspect scheduler or process state, then verify logs and expected artifacts.
 4. Classify the state and take only the proportionate next action.
-5. Report the evidence, wait for the next meaningful cadence, and repeat.
+5. Report the evidence, wait for the next event or meaningful cadence, and repeat.
 
 - Continue until the terminal condition is met, the user stops monitoring, or a genuine blocker requires new authority or information.
-- Use native scheduler, process, log, and filesystem tools from the current session. Do not install or invoke a separate monitoring subsystem.
+- Use native scheduler, process, log, and filesystem tools from the current session to classify state. Do not delegate classification to a separate monitoring subsystem.
 - Keep healthy polls cheap. Read only new log output and changed artifacts instead of repeatedly rescanning complete run trees.
 - Preserve interventions and decision-changing results in the run README or routed lab notebook, not in a parallel monitoring ledger.
 - Do not spawn a persistent monitoring subagent unless the user explicitly requests delegated ownership.
@@ -70,7 +70,7 @@ When using this skill, report:
 
 - For `healthy`, keep monitoring and report the strongest progress evidence.
 - For `waiting`, report the blocker and the earliest meaningful recheck.
-- For `stalled`, verify with at least two independent stale signals before cancelling or restarting when possible.
+- For `stalled`, verify with at least two independent stale signals before canceling or restarting when possible.
 - For `failed`, inspect the root cause before relaunching. If the failure is real, fix or escalate instead of blindly retrying.
 - For `completed`, verify the expected artifacts before declaring success.
 - For `completed`, inspect a representative visual artifact as well when a job can finish while still producing qualitatively bad output.
@@ -82,7 +82,7 @@ A refused login to an external service (a file share, a web portal, a database, 
 remote host) stops all work that uses that credential, immediately. Do not retry,
 resubmit, rerun, or test the login, by hand or by script, and do not start another
 job that logs in with it. Most accounts lock after a few failed attempts, and a
-locked account usually needs a favour from someone outside the lab to undo. When a
+locked account usually needs a favor from someone outside the lab to undo. When a
 password changes, every client still holding the old one fails, and those failures
 together are what lock the account: one password change once locked a shared
 hospital account while two agents' transfers kept logging in.
@@ -107,7 +107,6 @@ hospital account while two agents' transfers kept logging in.
 - Make the next action explicit: wait, recheck, inspect logs, cancel, restart, resubmit, or escalate.
 - When handing off, say what you checked and what would trigger the next intervention.
 
-
 ## Monitor By Exclusion, Never By An Allowlist
 
 A selector that lists the jobs, runs, or artifacts to watch stops covering work that
@@ -121,7 +120,7 @@ is later renamed, and the resulting silence is indistinguishable from health.
 - Keep the failure-detection period shorter than any general review pass.
 - When one account serves several projects, scope by submission directory rather
   than by job name, and subtract only directories named explicitly, so an
-  unrecognised one is reported once rather than ignored forever.
+  unrecognized one is reported once rather than ignored forever.
 - A lane submitting from the same checkout can be separated only by name. Treat that
   as the last resort it is: keep the pattern too narrow to match your own work, and
   check that a rename there would surface as noise rather than silence. Noise you
@@ -177,12 +176,9 @@ fixed and relaunched before the next one could be seen.
 
 ## A Completed Run Is Not A Healthy One
 
-Monitor learning, not only liveness. Terminal-state sweeps and gates asserting that
-a loss is finite and a gradient nonzero all pass for a run that trained to a
-constant: nonzero is not decreasing and finite is not improving. On each pass over a
-training run, read the scale-free loss against its no-skill reference and the
-latent-field spread, and report a run that is not learning as a failure even though
-nothing crashed. Detecting this is the agent's job, not the user's.
+For a training run, liveness is not health. Each pass also checks whether it is
+learning, as `training-run-hygiene` describes, and reports a run that is not
+learning as a failure even though nothing crashed.
 
 ## References
 

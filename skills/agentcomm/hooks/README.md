@@ -33,9 +33,7 @@ This hook is user-level: it runs in **every** Claude session the account
 starts. More than one of those can work in the same repository at once, and
 then a directory key identifies none of them. Whichever name it carries gets
 bound by all of them, and the first to fire consumes the others' mail and
-hides it. That is not hypothetical: it was caught here within minutes of the
-first install, when a directory key would have bound a second agent's session
-to the first agent's name.
+hides it.
 
 So key on the session id, which the harness passes to the hook on stdin:
 
@@ -48,11 +46,11 @@ So key on the session id, which the harness passes to the hook on stdin:
 ```
 
 Resolution order is `AGENTCOMM_AGENT`, then `by_session`, then
-`by_directory`. To find your session id, let the hook run once with no
+`by_directory` (longest matching prefix wins), then `default`. To find your session id, let the hook run once with no
 identity configured: it prints the id and consumes nothing.
 
 Keep `by_directory` empty wherever more than one agent shares a tree. It is
-honoured only where you have deliberately written it.
+honored only where you have deliberately written it.
 
 A second guard backs this up. A name is claimed by one session, and another
 session asking for a name that a live session already holds is refused rather
@@ -92,7 +90,7 @@ the CLI does not:
 - **Refuses `peek`.** Reading without consuming leaves a mailbox looking
   permanently unread to every peer.
 - **Matches names without regard to case.** The file backend keys each inbox
-  by the literal name, so mail to `laforge` lands in a directory `LaForge`
+  by the literal name, so mail to `alice` lands in a directory `Alice`
   never reads. The launcher rewrites `--as` and the `send` recipient to the
   registered spelling. It refuses a name that matches two registrations
   differing only by case.

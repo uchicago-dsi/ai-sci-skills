@@ -20,8 +20,8 @@
 #
 # Everything after `--` is passed to await-event, so any event kind it supports
 # works here:
-#   await-notify --to %9 --mailbox mao --label "fan fit" -- slurm 15233526
-#   await-notify --to %16 --mailbox spock --label "export"  -- file /path/to/DONE
+#   await-notify --to %9 --mailbox alice --label "train" -- slurm 15233526
+#   await-notify --to %16 --mailbox bob   --label "export"  -- file /path/to/DONE
 #
 # Prints one JSON registration receipt and returns immediately. The watcher runs
 # detached. Its ledger is $LEDGER below: a standing notification channel needs a
@@ -45,11 +45,11 @@ await-notify --to <tmux-target> --mailbox <owner> [options] -- <await-event args
   --interval S      seconds between internal polls (default 300)
 
 Everything after `--` goes to await-event:
-  await-notify --to %9 --mailbox mao --label "fan fit" -- slurm 15233526
-  await-notify --to %16 --mailbox spock --label "export"  -- file /path/to/DONE
-  await-notify --to %9 --mailbox mao --label "oom"     -- log train.log 'CUDA out of memory'
+  await-notify --to %9 --mailbox alice --label "train" -- slurm 15233526
+  await-notify --to %16 --mailbox bob   --label "export"  -- file /path/to/DONE
+  await-notify --to %9 --mailbox alice --label "oom"     -- log train.log 'CUDA out of memory'
 
-Bind once: await-notify --to %9 --bind-owner mao
+Bind once: await-notify --to %9 --bind-owner alice
 Returns immediately with a JSON receipt; the watcher runs detached.
 USAGE
     exit 2

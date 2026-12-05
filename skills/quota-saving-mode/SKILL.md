@@ -95,24 +95,24 @@ await-notify --to <stable-pane-id> --mailbox <owner> [options] -- <await-event a
 ```
 
 ```bash
-sbatch scripts/slurm_fan_fit.sh            # -> Submitted batch job 15233526
-await-notify --to %9 --mailbox mao --label "fan fit" -- slurm 15233526
+sbatch scripts/train.sh                    # -> Submitted batch job 15233526
+await-notify --to %9 --mailbox alice --label "train" -- slurm 15233526
 # {"event":"watch_registered","watch_id":"...","ledger":"..."}
 # then go do something else; the wake-up arrives as:
-# EVENT (fan fit): {"event":"slurm_terminal","state":"COMPLETED","exit_code":"0:0",...}
+# EVENT (train): {"event":"slurm_terminal","state":"COMPLETED","exit_code":"0:0",...}
 ```
 
 One responsible manager receives each event. Other managers ask that owner for
 results; they do not subscribe to the same completion. Before the first watch,
 verify the owner's actual pane and bind it with
-`await-notify --to %9 --bind-owner mao`. Do not infer ownership from a bare
+`await-notify --to %9 --bind-owner alice`. Do not infer ownership from a bare
 `tmux display-message` or inherited `TMUX_PANE`: tool hosts can inherit another
 agent's terminal context. Resolve the agent's session/process or inspect an
 explicitly targeted pane. Require `--mailbox` to match that binding. The helper
 pins the stable pane and process, checks ownership again before delivery, and
 locks each event across managers to reject duplicate live registrations.
 Existing detached watchers retain their producing code; their owner must migrate
-confirmed stale routes without cancelling the underlying work. Routine completion
+confirmed stale routes without canceling the underlying work. Routine completion
 notices go only to that owner; escalate to another manager only when an action or
 decision is required.
 
@@ -143,9 +143,8 @@ It prints one JSON line and nothing before it. Exit 0 fired, 10 still waiting,
 Slurm watchers on one host share a single `squeue --me` snapshot, refreshed at
 most once per interval (never under 60 s), with one query in flight at a time and
 a 60 s limit on each. A watcher that finds the refresh already running launches
-nothing and waits for its next poll. Before this, each watcher ran its own
-untimed `squeue -j` every 30 s, and on an overloaded controller 27 of them stacked
-hung queries for up to 26 minutes at once.
+nothing and waits for its next poll. Untimed per-watcher `squeue -j` calls stack
+up as hung queries on an overloaded controller.
 
 ### If no watcher is available
 
@@ -159,11 +158,9 @@ one is not: that is a poll loop with extra steps.
 
 ### Verify the watcher before trusting its silence
 
-A wait condition that can never fire reports the same quiet as a healthy run,
-and it is the easier half to get wrong because the output filter is the half you
-think about. Key it on a pid, an exit marker, or a file the work writes -- never
-a `pgrep -f` on the command being watched, which matches the watching shell's
-own arguments. Prove it fires on a real positive before relying on it.
+A wait condition that can never fire reports the same quiet as a healthy run.
+`job-babysitting` owns how to key a wait condition and prove it fires on a real
+positive; follow it before relying on a watcher.
 
 ## Delegate once, review once
 

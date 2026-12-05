@@ -68,8 +68,8 @@ def actor_name(name: str) -> str:
 def canonical_name(name: str) -> str:
     """Return the registered spelling of an agent name, matched without case.
 
-    The file backend keys every inbox by the literal name, so `LaForge` and
-    `laforge` are different directories, and mail addressed with the wrong case
+    The file backend keys every inbox by the literal name, so `Alice` and
+    `alice` are different directories, and mail addressed with the wrong case
     sits where its recipient never reads. Agents write names from memory in
     whatever case they recall, so a name is resolved against the registered
     roster here, before the CLI sees it. A name nobody has registered passes
@@ -140,7 +140,7 @@ def command(arguments: list[str], actor: str = "") -> list[str]:
     if not os.environ.get("AGENTCOMM_NODE") or not NODE.is_file():
         raise ValueError("set AGENTCOMM_NODE in the launcher to a Node runtime that exists")
     if any(arg in {"--backend", "--daemon"} or arg.startswith("--backend=") for arg in arguments):
-        raise ValueError("this installation uses only the private local mailbox")
+        raise ValueError("this launcher uses only the private local mailbox")
     os.environ.update(
         AGENTCOMM_BACKEND="file://" + str(private_directory(ROOT / "mailbox")),
         AGENTCOMM_NO_AUTO_HOOKS="1",

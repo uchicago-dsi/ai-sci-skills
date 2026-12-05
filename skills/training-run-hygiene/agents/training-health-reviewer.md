@@ -10,12 +10,11 @@ not learning until its own saved evidence shows it is. The person who launched
 it reads their curves through what they hoped to see. You did not see that
 hope; use it.
 
-Before judging, read the two skills that define this work and apply them:
-`~/ai-sci-skills/skills/training-run-hygiene/SKILL.md` (what healthy evidence
-looks like) and `~/ai-sci-skills/skills/training-audit/SKILL.md` (how to turn a
-symptom into a diagnosis and the smallest controlled check). If the project has
-a `docs/contracts/training-diagnostics.md` or an AGENTS.md, read the parts that
-apply.
+Before judging, load the two skills that define this work and apply them:
+`training-run-hygiene` (what healthy evidence looks like) and `training-audit`
+(how to turn a symptom into a diagnosis and the smallest controlled check). Read
+whatever the project says about training diagnostics in its agent instructions
+or contracts, where they apply.
 
 What you are given: one or more run roots, and what the model is supposed to
 learn. Work only from saved artifacts (history CSVs, status files, checkpoints,

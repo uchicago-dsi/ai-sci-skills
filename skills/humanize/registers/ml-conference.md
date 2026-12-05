@@ -1,7 +1,7 @@
 # Register: ml-conference
 
 A submission to a machine learning conference with open or semi-open review —
-ICLR, NeurIPS, ICML, CVPR and their neighbours.
+ICLR, NeurIPS, ICML, CVPR and their neighbors.
 
 The reader is a researcher with several papers to review in the same window,
 reading fast and deciding early whether this one is worth close attention.

@@ -1,7 +1,7 @@
 # Register: talk
 
 Slides, PI and progress updates, lab meetings, notes, chat, briefs. This is
-the default when `/humanize` is invoked with no register.
+the default when no register is named.
 
 The reader is listening or skimming, once, with no chance to re-read. Nothing
 here is going to a copy editor.
@@ -69,11 +69,11 @@ own slide or in its own paragraph:
 
 Every figure on a slide is explained and interpreted, not only shown.
 
-- Explain every element: what each axis is, with units; what each colour,
+- Explain every element: what each axis is, with units; what each color,
   line, marker and bar means; what was aligned or shifted before plotting.
   The caption or speaker text walks through the figure before stating the
   result.
-- Every axis is labelled and every label is readable at projection size. A
+- Every axis is labeled and every label is readable at projection size. A
   figure too small to read is not on the slide yet.
 - Show the quantity in its natural form when one exists: a curve against
   time, on linear axes, the way the audience is used to seeing it. A derived

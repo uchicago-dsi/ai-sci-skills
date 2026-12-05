@@ -1,19 +1,19 @@
 ---
 name: humanize
-description: Edit prose so it sounds like the author and reads plainly - stripping formulaic AI phrasing and replacing jargon with what it actually means. Use only when the user explicitly invokes /humanize.
+description: Edit prose so it sounds like the author and reads plainly - stripping formulaic AI phrasing and replacing jargon with what it actually means. Use whenever writing or revising prose a person will read (slides, briefs, notes, messages, papers, design documents), on an agent's own draft as well as on request via /humanize.
 argument-hint: "[file, selection, or 'all'] [for <audience>] [as talk|journal-imrad]"
-disable-model-invocation: true
 allowed-tools: ["Read", "Grep", "Glob", "Edit", "Write", "Agent"]
 metadata:
   source: adapted from pedrohcgs/claude-code-my-workflow
   version: 2.1.0
 ---
 
-# `/humanize`
+# humanize
 
 Revise the requested prose in place so it sounds like the author and so a reader
-gets it on the first pass. This is an editing command, not an AI-detection claim
-and not a report the user has to process.
+gets it on the first pass. Apply it when the user asks, and on your own drafts
+before a person reads them. It edits; it is not an AI-detection claim or a report
+the reader has to process.
 
 Two jobs, one pass:
 
@@ -27,7 +27,8 @@ Neither job may change what is true.
 
 ## Resolve the target and the audience
 
-- Use the file, passage, or scope in `$ARGUMENTS`. For `all`, include prose
+- Use the file, passage, or scope in `$ARGUMENTS`, or the draft you are about to
+  hand over when you apply the skill on your own. For `all`, include prose
   relevant to the current deliverable and exclude rendered output,
   dependencies, vendored material, data, and code.
 - Plain is relative to a reader, so establish who is reading: the audience named

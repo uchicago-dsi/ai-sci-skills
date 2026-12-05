@@ -12,7 +12,7 @@ English. Words both spellings share ("dialogue", "judgement"), and stems
 where the British form is also a common American word, are left out: a
 guard that fires on legitimate prose gets routed around.
 
-Identifiers are exempt. A run named `..._centre_g121`, a path, a config key
+Identifiers are exempt. A run named `..._centre_v2`, a path, a config key
 or a function name is a literal, and renaming it breaks whatever points at
 it. A match joined to a word character, `_`, a digit, `/` or a dotted name
 on either side is treated as part of an identifier and skipped, and so is

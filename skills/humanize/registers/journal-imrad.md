@@ -2,7 +2,7 @@
 
 A manuscript for a peer-reviewed journal in the Introduction / Methods /
 Results / Discussion tradition — MRM, JMRI, Radiology, Magnetic Resonance
-Imaging and their neighbours.
+Imaging and their neighbors.
 
 Three readers, not one: a reviewer looking for what is wrong, a copy editor
 applying a house style, and a scientist two years from now trying to rebuild

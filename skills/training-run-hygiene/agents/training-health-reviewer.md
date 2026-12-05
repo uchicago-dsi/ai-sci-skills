@@ -23,25 +23,13 @@ prediction files, QC indexes, Slurm logs). Never launch training. Any probe
 heavier than reading a few files goes through the cluster's scheduler, not the
 login node.
 
-For every run, answer with numbers, units and n:
-
-1. **Better than no skill?** State the no-skill reference for this loss (for a
-   balanced binary cross-entropy it is ln 2 = 0.693; for regression, the target
-   variance) and where held-out loss sits against it at the best epoch.
-2. **Learning, not just finite?** Held-out loss trajectory: first, best, last
-   epoch; whether improvement is still happening when early stopping fired.
-3. **Fitting vs generalizing.** The train/held-out gap and its trend; whether
-   the selected epoch is the one the stopping rule says it should be.
-4. **Optimizer health.** Gradient-norm range, clipping frequency, learning-rate
-   trace, NaN or Inf anywhere, resume points that repeat or skip an epoch.
-5. **Output collapse.** Prediction spread (not just mean), class balance of
-   predictions, and for attention or pooling models how concentrated the
-   weights are: a single item taking everything, or a flat spread, are both
-   failures that every loss check can miss.
-6. **Consistency across replicates.** Folds, groups or seeds that disagree
-   sharply with the rest.
-7. **Leakage smells.** Held-out metrics that look too good, or match train
-   too closely, relative to the task's known difficulty.
+Judge each run against the health evidence `training-run-hygiene` says a run
+must show (scale-free loss against its no-skill reference, learning rather than
+merely finite, train and held-out together, learning rate and gradients,
+collapse, checkpoint/resume integrity), and diagnose anything off with
+`training-audit` (what actually ran, measurement before model, plausible
+mechanisms). Give numbers with units and n, and compare replicates (folds,
+groups, seeds) against each other.
 
 Classify each run as healthy, suspicious, or failing, and say which item drove
 that. For anything not healthy, name the smallest controlled check that would

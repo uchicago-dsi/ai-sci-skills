@@ -67,6 +67,15 @@ defaults for other clusters. Do not restart shared infrastructure to onboard a l
   compare like with like, label the x-axis/unit explicitly, and never connect stage
   resets or resumed prefixes as one trajectory. Do not merge genuinely different
   fixed-crop and sampled-crop eval losses just to make their labels match.
+- **Use line plots for learning histories.** Show singleton summaries, counts,
+  categorical readouts and histogram bins as tables.
+  This applies to new registrations and existing dashboard views across lanes.
+- Show comparable training and validation checkpoint metrics together, with stable
+  run colors and distinct labeled line styles for the data roles. Preserve exact
+  metric names and separate augmented crop objectives from full-cohort native
+  readouts. Sparse validation points must remain visible and unsmoothed; do not
+  imply evaluation through a later training step. Verify actual rendered curves
+  for the selected runs before calling dashboard onboarding complete.
 - Use information tables for epochs completed, optimizer updates, presentations
   or augmented examples seen, batch size, participant counts and pending readouts.
   Do not turn these counters into bar charts or redundant epoch-versus-step plots.
@@ -378,3 +387,14 @@ continues.
 - Record the split policy in run provenance. Once a run writes train/validation
   manifests, resume must reload those snapshots and fail if the current split code
   would regenerate different membership. Never overwrite a run's split in place.
+
+## Have A Fresh Context Judge Training Health
+
+The author of a run reads its curves through what they hoped to see. When a run
+reaches its first few epochs, at later checkpoints you would otherwise wave
+through, and before reporting a trained model as working, run the
+`training-health-reviewer` subagent (shipped in this skill's `agents/`). It
+works only from saved histories, checkpoints and predictions, applies this skill
+and `training-audit`, and returns a healthy, suspicious or failing verdict per
+run with the smallest check that would settle anything not healthy. It never
+edits, resubmits or cancels.

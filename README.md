@@ -53,7 +53,9 @@ Each name links to the skill's folder.
   decline and choose controlled optimization checks.
 - **[training-run-hygiene](skills/training-run-hygiene/)**: keep a training run
   visible and recoverable: scale-free loss histories, validation curves, early
-  stopping, and health checks on the full cohort.
+  stopping, and health checks on the full cohort. Ships the
+  `training-health-reviewer` subagent, a read-only fresh-context judge of
+  whether a run is actually learning.
 
 ### Running work on a cluster
 

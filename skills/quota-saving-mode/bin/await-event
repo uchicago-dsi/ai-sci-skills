@@ -21,6 +21,7 @@ usage() {
 usage: await-event [--interval S] [--max-block S] <kind> <args...>
 
   await-event slurm <jobid> [jobid...]   any listed job reaches a terminal state
+  await-event slurm-all <jobid> [...]   all listed jobs reach a terminal state
   await-event file <path>                path exists and its size stops changing
   await-event pid <pid>                  process exits
   await-event log <path> <regex>         regex appears in newly appended bytes
@@ -92,10 +93,11 @@ SLURM_QUERY_TIMEOUT=60
 SNAPSHOT_DIR=${AWAIT_EVENT_STATE:-$HOME/.local/state/await-event}
 SNAPSHOT=$SNAPSHOT_DIR/squeue_$(hostname -s).txt
 
-slurm_state() {
-    local id=$1 row
-    row=$(timeout "$SLURM_QUERY_TIMEOUT" sacct -j "$id" -X -n -P -o State,ExitCode,Elapsed 2>/dev/null | head -1)
-    [[ -n $row ]] && printf '%s' "$row"
+slurm_query() {
+    local remaining=$((MAX_BLOCK - $(elapsed)))
+    (( remaining > 0 )) || return 1
+    (( remaining > SLURM_QUERY_TIMEOUT )) && remaining=$SLURM_QUERY_TIMEOUT
+    LC_ALL=C timeout "$remaining" "$@"
 }
 
 snapshot_age() {
@@ -114,7 +116,7 @@ fresh_snapshot() {
         # Another watcher may have refreshed it between the age check and the lock.
         [[ $(snapshot_age) -lt $INTERVAL ]] && exit 0
         tmp=$SNAPSHOT.$$
-        if LC_ALL=C timeout "$SLURM_QUERY_TIMEOUT" squeue --me -h -o '%A %i %F %T' >"$tmp" 2>/dev/null; then
+        if slurm_query squeue --me -h -o '%A %i %F %T' >"$tmp" 2>/dev/null; then
             mv -f -- "$tmp" "$SNAPSHOT"
         else
             rm -f -- "$tmp"; exit 1
@@ -128,34 +130,89 @@ in_snapshot() {
     awk -v id="$1" '$1 == id || $2 == id || $3 == id { found = 1; exit } END { exit !found }' "$SNAPSHOT"
 }
 
+slurm_states() {
+    local ids=$1 rows
+    rows=$(slurm_query sacct -j "$ids" -X -n -P --array \
+        -o JobID%64,State%64,ExitCode,Elapsed 2>/dev/null) || return 1
+    awk -F'|' -v ids="$ids" '
+        BEGIN { count = split(ids, ordered, ","); for (i = 1; i <= count; i++) wanted[ordered[i]] = 1 }
+        function collect(job, member, state) {
+            if (!(job in wanted)) return
+            if (state !~ /^(COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE|REVOKED)$/) {
+                unfinished[job] = 1
+                return
+            }
+            if (!(job in result) || (result_state[job] == "COMPLETED" && state != "COMPLETED")) {
+                result[job] = job "|" $2 "|" $3 "|" $4 "|" member
+                result_state[job] = state
+            }
+            if (job != member) members[job] = 1
+        }
+        NF >= 4 {
+            member = $1
+            state = $2
+            sub(/ .*/, "", state)
+            collect(member, member, state)
+            if (sub(/[_+].*/, "", $1)) collect($1, member, state)
+        }
+        END {
+            for (i = 1; i <= count; i++) {
+                job = ordered[i]
+                if (job in result && !(job in unfinished)) print result[job] "|" (job in members)
+            }
+        }
+    ' <<< "$rows"
+}
+
 await_slurm() {
     [[ $# -ge 1 ]] || usage
-    command -v squeue >/dev/null || { echo "$PROG: squeue not found" >&2; exit 2; }
+    command -v squeue >/dev/null && command -v sacct >/dev/null || {
+        echo "$PROG: squeue and sacct are required" >&2; exit 2
+    }
     (( INTERVAL < 60 )) && INTERVAL=60
-    local ids=("$@") id state
+    local -a ids=() absent=()
+    local -A seen=() terminal=()
+    local id state code duration member has_members rows result sep
+    local registered=${AWAIT_EVENT_REGISTERED_AT:-$START}
+    [[ $registered =~ ^[0-9]+$ ]] || usage
+    for id in "$@"; do
+        [[ $id =~ ^[0-9]+([_+][0-9]+)?$ ]] || { echo "$PROG: invalid Slurm job ID $id" >&2; exit 2; }
+        [[ -n ${seen[$id]+x} ]] && continue
+        ids+=("$id")
+        seen[$id]=1
+    done
     while :; do
         if fresh_snapshot; then
+            absent=()
             for id in "${ids[@]}"; do
-                in_snapshot "$id" && continue
-                # Left the queue, or another user's job the snapshot cannot show.
-                # Only terminal accounting resolves it; sacct lags squeue, so give
-                # it a moment, but never past the deadline.
-                state=
-                local tries=0
-                while [[ $tries -lt 6 ]] && [[ $(elapsed) -lt $((MAX_BLOCK + 3)) ]]; do
-                    state=$(slurm_state "$id")
-                    [[ -n $state ]] && break
-                    sleep 5; tries=$((tries+1))
-                done
-                local st=${state%%|*} rest=${state#*|} code el
-                code=${rest%%|*}; el=${rest##*|}
-                case "${st%% *}" in
-                    COMPLETED|FAILED|CANCELLED|TIMEOUT|OUT_OF_MEMORY|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE|REVOKED) ;;
-                    *) continue ;;
-                esac
-                emit "{\"event\":\"slurm_terminal\",\"job_id\":\"$id\",\"state\":$(jstr "${st:-UNKNOWN}"),\"exit_code\":$(jstr "${code:-}"),\"elapsed\":$(jstr "${el:-}"),\"waited_s\":$(elapsed)}"
-                return 0
+                [[ -n ${terminal[$id]+x} ]] || in_snapshot "$id" || absent+=("$id")
             done
+            if (( ${#absent[@]} )) && rows=$(slurm_states "$(IFS=,; echo "${absent[*]}")"); then
+                while IFS='|' read -r id state code duration member has_members; do
+                    [[ -n $id ]] || continue
+                    # Accounting may only know about a finished subset of a newly
+                    # submitted array. Require a queue view taken after registration.
+                    if [[ $has_members == 1 ]] && (( $(stat -c %Y -- "$SNAPSHOT" 2>/dev/null || echo 0) < registered )); then
+                        continue
+                    fi
+                    result="{\"job_id\":\"$id\",\"state\":$(jstr "$state"),\"exit_code\":$(jstr "$code"),\"elapsed\":$(jstr "$duration")"
+                    if [[ $KIND == slurm ]]; then
+                        emit "{\"event\":\"slurm_terminal\",${result#\{},\"waited_s\":$(elapsed)}"
+                        return 0
+                    fi
+                    terminal[$id]="$result,\"member_id\":$(jstr "$member")}"
+                done <<< "$rows"
+            fi
+            if (( ${#terminal[@]} == ${#ids[@]} )); then
+                result=
+                sep=
+                for id in "${ids[@]}"; do
+                    result+="$sep${terminal[$id]}"
+                    sep=,
+                done
+                emit "{\"event\":\"slurm_all_terminal\",\"jobs\":[$result],\"waited_s\":$(elapsed)}"
+                return 0
+            fi
         fi
         expired && still_waiting "jobs still queued or running: ${ids[*]}"
         nap
@@ -239,7 +296,7 @@ await_cmd() {
 }
 
 case "$KIND" in
-    slurm) await_slurm "$@" ;;
+    slurm|slurm-all) await_slurm "$@" ;;
     file)  await_file  "$@" ;;
     pid)   await_pid   "$@" ;;
     log)   await_log   "$@" ;;

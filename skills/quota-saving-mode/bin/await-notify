@@ -17,6 +17,7 @@
 #   --label TEXT      short human name for the thing being watched
 #   --timeout S       give up after S seconds total (default 86400)
 #   --interval S      seconds between internal polls (default 300)
+#   --goal-thread ID  pause an opted-in Codex goal and reactivate it on delivery
 #
 # Everything after `--` is passed to await-event, so any event kind it supports
 # works here:
@@ -28,6 +29,7 @@
 # durable record, or a restart replays handled history as new events and a
 # silent failure looks exactly like a quiet system.
 set -uo pipefail
+umask 077
 
 PROG=await-notify
 STATE_DIR=${AWAIT_NOTIFY_STATE:-$HOME/.local/state/await-notify}
@@ -43,9 +45,11 @@ await-notify --to <tmux-target> --mailbox <owner> [options] -- <await-event args
   --label TEXT      short human name for the thing being watched
   --timeout S       give up after S seconds total (default 86400)
   --interval S      seconds between internal polls (default 300)
+  --goal-thread ID  pause the active goal in this Codex thread until the Slurm event
 
 Everything after `--` goes to await-event:
   await-notify --to %9 --mailbox alice --label "train" -- slurm 15233526
+  await-notify --to %9 --mailbox alice -- slurm-all 15233526 15233527
   await-notify --to %16 --mailbox bob   --label "export"  -- file /path/to/DONE
   await-notify --to %9 --mailbox alice --label "oom"     -- log train.log 'CUDA out of memory'
 
@@ -55,7 +59,7 @@ USAGE
     exit 2
 }
 
-TARGET= MAILBOX= LABEL= BIND_OWNER= TIMEOUT=86400 INTERVAL=300
+TARGET= MAILBOX= LABEL= BIND_OWNER= TIMEOUT=86400 INTERVAL=300 GOAL_THREAD=
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --to)       TARGET=${2:?}; shift 2 ;;
@@ -64,6 +68,7 @@ while [[ $# -gt 0 ]]; do
         --label)    LABEL=${2:?}; shift 2 ;;
         --timeout)  TIMEOUT=${2:?}; shift 2 ;;
         --interval) INTERVAL=${2:?}; shift 2 ;;
+        --goal-thread) GOAL_THREAD=${2:?}; shift 2 ;;
         -h|--help)  usage ;;
         --)         shift; break ;;
         *)          echo "$PROG: unknown option $1" >&2; usage ;;
@@ -77,7 +82,7 @@ OWNER_OPTION=@await_notify_owner_${TARGET#%}
 PANE_PID=$(tmux display-message -p -t "$TARGET" '#{pane_pid}')
 OWNER=$(tmux show-options -g -v "$OWNER_OPTION" 2>/dev/null || true)
 if [[ -n $BIND_OWNER ]]; then
-    [[ $# -eq 0 && -z $MAILBOX ]] || { echo "$PROG: binding is separate from watching" >&2; exit 2; }
+    [[ $# -eq 0 && -z $MAILBOX && -z $GOAL_THREAD ]] || { echo "$PROG: binding is separate from watching" >&2; exit 2; }
     [[ -z $OWNER || $OWNER == "$BIND_OWNER" ]] || {
         echo "$PROG: pane $TARGET already belongs to $OWNER" >&2; exit 4; }
     tmux set-option -g "$OWNER_OPTION" "$BIND_OWNER" || exit 4
@@ -91,19 +96,43 @@ fi
 }
 command -v await-event >/dev/null 2>&1 || { echo "$PROG: await-event missing" >&2; exit 3; }
 command -v flock >/dev/null 2>&1 || { echo "$PROG: flock missing" >&2; exit 3; }
+[[ $TIMEOUT =~ ^[1-9][0-9]*$ && $INTERVAL =~ ^[1-9][0-9]*$ ]] || {
+    echo "$PROG: timeout and interval must be positive integers" >&2; exit 2
+}
+GOAL_PYTHON= GOAL_CLIENT=
+if [[ -n $GOAL_THREAD ]]; then
+    [[ $1 == slurm || $1 == slurm-all ]] && [[ $# -ge 2 ]] || {
+        echo "$PROG: --goal-thread requires a Slurm watch" >&2; exit 2
+    }
+    for id in "${@:2}"; do
+        [[ $id =~ ^[0-9]+([_+][0-9]+)?$ ]] || { echo "$PROG: invalid Slurm job ID $id" >&2; exit 2; }
+    done
+    command -v squeue >/dev/null && command -v sacct >/dev/null || {
+        echo "$PROG: squeue and sacct are required" >&2; exit 3
+    }
+    GOAL_PYTHON=${AWAIT_NOTIFY_CODEX_PYTHON:-}
+    python_config=${XDG_CONFIG_HOME:-$HOME/.config}/await-notify/codex-python
+    if [[ -z $GOAL_PYTHON && -r $python_config ]]; then
+        IFS= read -r GOAL_PYTHON < "$python_config"
+    fi
+    GOAL_PYTHON=${GOAL_PYTHON:-python3}
+    GOAL_CLIENT="$(dirname "$(readlink -f -- "$0")")/../scripts/codex-goal-wait.py"
+fi
 mkdir -p "$STATE_DIR/locks"
 # The lock belongs to the event, independent of manager, label or target.
 EVENT_KEYS=$(python3 -c 'import hashlib,json,os,sys
-args=sys.argv[1:]
+goal,*args=sys.argv[1:]
 if args[0] in ("file", "log") and len(args)>1: args[1]=os.path.realpath(args[1])
-events=[["slurm",job] for job in sorted(set(args[1:]))] if args[0]=="slurm" else [args]
-for event in events: print(hashlib.sha256(json.dumps(event).encode()).hexdigest())' "$@") || exit 3
+events=[["slurm",job] for job in sorted(set(args[1:]))] if args[0] in ("slurm","slurm-all") else [args]
+if goal: events.append(["codex-goal",goal.lower()])
+for event in events: print(hashlib.sha256(json.dumps(event).encode()).hexdigest())' "$GOAL_THREAD" "$@") || exit 3
 while IFS= read -r EVENT_KEY; do
     exec {WATCH_LOCK}>"$STATE_DIR/locks/$EVENT_KEY.lock"
     flock -n "$WATCH_LOCK" || { echo "$PROG: this event already has an active watcher; ask its owner for a summary" >&2; exit 6; }
 done <<< "$EVENT_KEYS"
 WATCH_ID=$(date +%Y%m%dT%H%M%S)-$$-$RANDOM
 LOG=$STATE_DIR/$WATCH_ID.log
+GOAL_RECEIPT=$STATE_DIR/$WATCH_ID.goal.json
 [[ -n $LABEL ]] || LABEL="$*"
 
 jstr() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1" 2>/dev/null \
@@ -116,20 +145,43 @@ record() {  # append one ledger line; the ledger is the only durable evidence
 }
 
 watcher() {
-    local start deadline out rc event
+    local start deadline out rc wake_result
     start=$(date +%s); deadline=$((start + TIMEOUT))
     record registered "$*"
+    if [[ -n $GOAL_THREAD ]]; then
+        if "$GOAL_PYTHON" "$GOAL_CLIENT" pause "$GOAL_THREAD" >"$GOAL_RECEIPT.tmp"; then
+            record goal_paused "$GOAL_THREAD"
+        else
+            printf '%s\n' '{"event":"goal_pause_failed"}' >"$GOAL_RECEIPT.tmp"
+            mv -- "$GOAL_RECEIPT.tmp" "$GOAL_RECEIPT"
+            record goal_pause_failed "$GOAL_THREAD"
+            return 7
+        fi
+        mv -- "$GOAL_RECEIPT.tmp" "$GOAL_RECEIPT"
+    fi
     while :; do
         local remaining=$(( deadline - $(date +%s) ))
         (( remaining <= 0 )) && { out='{"event":"watch_timeout"}'; rc=10; break; }
         local block=300; (( block > remaining )) && block=$remaining
-        out=$(await-event --interval "$INTERVAL" --max-block "$block" "$@" 2>&1); rc=$?
+        out=$(AWAIT_EVENT_REGISTERED_AT=$start await-event --interval "$INTERVAL" --max-block "$block" "$@" 2>&1); rc=$?
         # rc 10 is "nothing yet, ask again"; anything else is terminal, including
         # a usage error, which must surface rather than loop forever.
         [[ $rc -ne 10 ]] && break
     done
     printf '%s\n' "$out" >> "$LOG"
     record fired "$out"
+
+    if [[ -n $GOAL_THREAD ]]; then
+        if [[ $rc -ne 0 && $out != '{"event":"watch_timeout"}' ]]; then
+            out='{"event":"watch_error"}'
+        fi
+        if wake_result=$("$GOAL_PYTHON" "$GOAL_CLIENT" wake "$GOAL_RECEIPT" "$WATCH_ID" <<< "$out"); then
+            record goal_wake "$wake_result"
+            return 0
+        fi
+        record goal_wake_failed "$GOAL_THREAD"
+        out="Codex did not confirm goal reactivation. Scheduler event: $out. Watch log: $LOG"
+    fi
 
     # Detail goes to the mailbox; the pane gets a short notice pointing at it.
     if command -v agentcomm >/dev/null 2>&1; then
@@ -144,13 +196,14 @@ watcher() {
     # Literal text first, then Enter as its own key after a beat. A single
     # send-keys with the newline appended lands in the composer without being
     # submitted; this is the shape that actually delivers.
-    tmux send-keys -t "$TARGET" -l "EVENT ($LABEL): $out"
+    tmux send-keys -t "$TARGET" -l "EVENT ($LABEL): $out" || return 5
     sleep 1
-    tmux send-keys -t "$TARGET" Enter
+    tmux send-keys -t "$TARGET" Enter || return 5
     record delivered "$out"
 }
 
 export -f watcher record jstr 2>/dev/null || true
+export GOAL_THREAD GOAL_PYTHON GOAL_CLIENT GOAL_RECEIPT
 setsid bash -c "$(declare -f jstr record watcher); \
     PROG=$(printf %q "$PROG") STATE_DIR=$(printf %q "$STATE_DIR") \
     LEDGER=$(printf %q "$LEDGER") WATCH_ID=$(printf %q "$WATCH_ID") \
@@ -159,5 +212,18 @@ setsid bash -c "$(declare -f jstr record watcher); \
     TIMEOUT=$(printf %q "$TIMEOUT") INTERVAL=$(printf %q "$INTERVAL"); \
     watcher $(printf '%q ' "$@")" </dev/null >>"$LOG" 2>&1 &
 
-printf '{"event":"watch_registered","watch_id":%s,"target":%s,"owner":%s,"label":%s,"ledger":%s,"log":%s}\n' \
-    "$(jstr "$WATCH_ID")" "$(jstr "$TARGET")" "$(jstr "$MAILBOX")" "$(jstr "$LABEL")" "$(jstr "$LEDGER")" "$(jstr "$LOG")"
+registration=watch_registered
+if [[ -n $GOAL_THREAD ]]; then
+    for ((attempt=0; attempt<80; attempt++)); do
+        [[ -s $GOAL_RECEIPT ]] && break
+        sleep .1
+    done
+    if [[ ! -s $GOAL_RECEIPT ]]; then
+        registration=watch_arming
+    elif grep -q goal_pause_failed "$GOAL_RECEIPT"; then
+        registration=goal_pause_failed
+    fi
+fi
+printf '{"event":%s,"watch_id":%s,"target":%s,"owner":%s,"label":%s,"ledger":%s,"log":%s}\n' \
+    "$(jstr "$registration")" "$(jstr "$WATCH_ID")" "$(jstr "$TARGET")" "$(jstr "$MAILBOX")" "$(jstr "$LABEL")" "$(jstr "$LEDGER")" "$(jstr "$LOG")"
+[[ $registration != goal_pause_failed ]] || exit 7

@@ -64,11 +64,10 @@ The correct shape is the one a human uses: start the work, leave, be told.
    reaches a terminal state. The watcher blocks; the agent does not.
 3. Go do the next piece of real work. Do not check back.
 
-The wake-up arrives as an ordinary user turn. Codex accepts injected messages
-while a session is live: an idle session takes them immediately, and a busy one
-shows `Messages to be submitted after next tool call` and delivers at the next
-turn boundary. Either way the cost is exactly one model request per real event,
-which is the floor.
+An ordinary wake-up sends one message to the running session. An idle session
+starts a turn and a busy session handles the message when it can. A goal watch
+pauses and reactivates the saved goal. Scheduler checks happen in the detached
+process and use no model quota.
 
 Which watcher you need depends on the harness.
 
@@ -92,6 +91,7 @@ await-notify --to <stable-pane-id> --mailbox <owner> [options] -- <await-event a
   --label TEXT      short human name for the thing being watched
   --timeout S       give up after S seconds total (default 86400)
   --interval S      seconds between internal polls (default 300)
+  --goal-thread ID  pause and reactivate an opted-in goal on its owning Codex server
 ```
 
 ```bash
@@ -101,6 +101,36 @@ await-notify --to %9 --mailbox alice --label "train" -- slurm 15233526
 # then go do something else; the wake-up arrives as:
 # EVENT (train): {"event":"slurm_terminal","state":"COMPLETED","exit_code":"0:0",...}
 ```
+
+Use `slurm JOB1 JOB2` to wake on the first terminal job. Use
+`slurm-all JOB1 JOB2` when the next action needs every result. One event reports
+all terminal states, including failures. Pass an array's parent ID to wait for
+that array. Keep one watch per decision.
+
+### Keep a Codex goal across a Slurm wait
+
+When the user has authorized pausing and reactivating this goal on Slurm
+completion, submit the full group first. Do independent work before pausing.
+From a thread owned by the shared Codex app server, register the wait:
+
+```bash
+await-notify --to %9 --mailbox alice --goal-thread "$thread_id" -- slurm-all "$job_a" "$job_b"
+```
+
+The watcher confirms the pause, records the goal and job IDs, and waits in the
+shell. It attaches the Slurm result to the conversation before reactivating the
+same goal. A timeout or watcher error also wakes the goal once for recovery.
+End the current turn once the pause is confirmed. The next goal turn checks
+the result and takes the next action. The watch stores a receipt and its outcome
+in the existing ledger. A goal that was edited, cleared, or resumed before the
+watch fires is skipped. Choose a timeout that allows for both queue time and
+job runtime.
+
+The goal mode needs `websocket-client` in the Python interpreter used by the
+watcher. Set `AWAIT_NOTIFY_CODEX_PYTHON` or put an interpreter path in
+`${XDG_CONFIG_HOME:-$HOME/.config}/await-notify/codex-python`. An embedded Codex
+session can receive ordinary notifications. Resume its conversation on the
+shared app server to use automatic goal waiting.
 
 One responsible manager receives each event. Other managers ask that owner for
 results; they do not subscribe to the same completion. Before the first watch,
@@ -129,6 +159,7 @@ established split: keep PHI, identifiers and source excerpts out of both.
 
 ```
 await-event slurm 12345 [more ids...]   any listed job reaches a terminal state
+await-event slurm-all 12345 12346       all listed jobs reach a terminal state
 await-event file <path>                 path exists and its size stops changing
 await-event pid <pid>                   process exits
 await-event log <path> <regex>          regex appears in newly appended bytes

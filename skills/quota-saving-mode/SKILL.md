@@ -110,8 +110,13 @@ that array. Keep one watch per decision.
 ### Keep a Codex goal across a Slurm wait
 
 When the user has authorized pausing and reactivating this goal on Slurm
-completion, submit the full group first. Do independent work before pausing.
-From a thread owned by the shared Codex app server, register the wait:
+completion, submit the full group first. While the jobs run, do the most
+useful work that can advance the same goal without their results. Review
+completed runs, prepare the comparison the new results will feed, or validate
+the next job's inputs. When the next useful step needs the pending results,
+record the job IDs, expected outputs, and first action on wake in the existing
+run or lane notes. From a thread owned by the shared Codex app server, register
+the wait:
 
 ```bash
 await-notify --to %9 --mailbox alice --goal-thread "$thread_id" -- slurm-all "$job_a" "$job_b"

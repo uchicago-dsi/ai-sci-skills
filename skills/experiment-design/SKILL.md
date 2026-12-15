@@ -61,10 +61,11 @@ Use a table only when several comparisons need explaining.
   effect of the combination. Isolate components only when attribution matters.
 - Choose a primary readout tied to the actual goal before running. Add a
   visual check when it can reveal a specific failure the metric misses.
-- Set a natural endpoint, such as one paired analysis or a fixed training
-  budget. Reserve convergence studies for questions that require convergence.
-  Preserve agreed budgets, required quality checks and approved stopping
-  rules. Follow `decision-gates` for formal scientific thresholds.
+- Give a comparison a natural endpoint. For iterative training, use
+  `training-run-hygiene` and its shared validation stopper. Specify the
+  development metric, learning-rate schedule and compute ceiling before
+  launch. A fixed budget alone leaves convergence unverified. Preserve
+  frozen protocols. Follow `decision-gates` for scientific thresholds.
 
 ## Keep the evidence credible
 

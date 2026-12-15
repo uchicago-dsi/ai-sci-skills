@@ -14,6 +14,11 @@ to investigate. Return the evidence-backed diagnosis, unresolved explanations
 and one discriminating next check. If the run artifacts are incomplete, identify
 the missing evidence before recommending a sweep.
 
+Read the shared stopping decision in `training-run-hygiene` first.
+Report convergence separately from health. If the decision is absent,
+incomplete or blocked, lead with provisional status and the reason. Check
+whether the rate decayed before validation had a chance to improve.
+
 ## Establish what actually ran
 
 Read the run's saved effective config, producing commit, checkpoint metadata and

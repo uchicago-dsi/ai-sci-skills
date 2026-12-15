@@ -14,8 +14,11 @@ reference and the spread of any latent or parameter field, and report a run that
 is not learning as a failure even though nothing crashed. Detecting this is the
 agent's job, not the user's.
 
-The requirements below are defaults for new training pipelines. A project's own
-rules on tracking, validation or QC take precedence where they differ.
+**Before launch and before reporting any trained result**, apply the
+[shared stopping rule](#require-validation-based-early-stopping). Start
+every run as provisional. Only the reviewed best checkpoint can be final.
+Respect frozen protocols and report their limits. A local fixed schedule
+cannot establish convergence.
 
 ## Publish To The Project's Experiment Tracker
 
@@ -86,26 +89,42 @@ question. Before calling monitoring complete, confirm in the rendered figure tha
 task performance is present on both splits. Apply this to new work; do not
 rewrite frozen historical artifacts or a live execution checkout to retrofit it.
 
-## Default To Validation-Based Early Stopping
+## Require Validation-Based Early Stopping
 
-Give new model-training pipelines validation-based early stopping, enabled by
-default. Record the monitored metric, optimization direction,
-minimum improvement, patience, any warm-up, evaluation cadence and maximum training
-budget in the effective config before launch. Express patience in completed eligible
-validation evaluations. Follow `decision-gates` when adopting the numerical scientific
-stopping rule; this implementation requirement does not choose its thresholds.
+For every new iterative fit, wire the [shared controller](scripts/early_stopping.py)
+into the existing trainer and validator before launch. Follow the
+[adapter contract](references/stopping.md). Use one pinned implementation
+across managers. Do not implement patience in a project script or ask the
+user to notice a flat curve. Verify the actual stop and reporting path on
+saved or small inputs before spending the training budget.
 
-Persist the best metric, best checkpoint, patience counter and last consumed
-evaluation identity with recovery state so resuming does not reset patience or count
-an evaluation twice. Consume asynchronous results in checkpoint order; missing,
-pending or failed validation must not count as non-improvement. Coordinate a graceful
-stop across distributed ranks at a safe checkpoint boundary. Preserve the selected
-best checkpoint, record the stopping reason and triggering checkpoint, and drain
-required validation/QC after stopping.
+- Choose one development metric that answers the question. Group repeated
+  visits and keep test data out of selection. For self-supervision use an
+  eligible held-out proxy or a fixed development probe. Freeze its definition,
+  direction, useful change, patience, cadence and minimum exposure in the
+  run config. Reuse agreed settings. A budget limits compute. Reaching it
+  while improving, missing validation or running out of time leaves the
+  result provisional. Never silently extend the budget.
+- At every optimizer step check the learning rate actually used by each
+  active group against the schedule. Log rates from the first update,
+  including after resume. Flag frozen groups, early decay, skipped updates,
+  unstable gradients or a rate at its floor before enough validation.
+  Inspect actual weight changes if the curve goes flat as the rate vanishes.
+- On each development receipt, replay in checkpoint order. Stop all ranks
+  at a safe boundary when requested. Save the best checkpoint and the
+  trigger separately. Drain outstanding work. Never reset patience on
+  resume or mix objectives across phases. A new phase needs its own rule.
+- Run the health review below before accepting a plateau. Show status,
+  best and latest development values and steps, patience used, learning
+  rates and stop reason together in the tracker. Only a reviewed validation
+  plateau supports a final result for that metric and recipe. It cannot
+  prove global optimality or replace independent evaluation.
 
-A fixed-duration protocol, such as an exact reproduction or one the project
-prescribes, may disable early stopping with its reason recorded in the config. Keep the
-implementation available, and preserve already frozen live-run stopping policies.
+Preserve frozen runs, mechanical checks and exact reproductions as scoped
+evidence. Label fixed-budget scores **provisional, convergence unverified**.
+Never promote or reject a method from those scores. For a capped or suspect
+run give the smallest corrective action. Compare convergence across arms
+before claiming one model beats another.
 
 ## Run Validation In A Separate Process And Drain Its Backlog
 
@@ -292,11 +311,8 @@ continues.
 
 ## Have A Fresh Context Judge Training Health
 
-The author of a run reads its curves through what they hoped to see. When a run
-reaches its first few epochs, at later checkpoints you would otherwise wave
-through, and before reporting a trained model as working, run the
-`training-health-reviewer` subagent (shipped in this skill's `agents/`). It
-works only from saved histories, checkpoints and predictions, applies this skill
-and `training-audit`, and returns a healthy, suspicious or failing verdict per
-run with the smallest check that would settle anything not healthy. It never
-edits, resubmits or cancels.
+Invoke the [training-health-reviewer](agents/training-health-reviewer.md)
+at the first informative validation, on a material warning and before a
+final claim. Use the same read-only instructions directly if a separate
+agent is unavailable. Save the verdict with the existing run evidence.
+Reuse it for unchanged evidence. No new monitoring loop is needed.

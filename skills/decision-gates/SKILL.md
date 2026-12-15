@@ -8,6 +8,13 @@ description: "Decide when a scientific choice needs approval, apply agreed thres
 A gate is a rule that commits the project to an action based on a result.
 First check what the user has already decided or delegated.
 
+## Before deciding from a trained model
+
+Require the reviewed stopping decision from `training-run-hygiene` for
+each trained arm being judged. Missing evidence, a fixed budget or an
+unresolved learning-rate warning leaves the comparison provisional. You
+can stop spending without claiming a method failed or a model won.
+
 ## Act within the agreed scope
 
 - Handle routine checks, repairs and retries within the authorized budget.

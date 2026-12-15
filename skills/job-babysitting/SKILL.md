@@ -176,7 +176,10 @@ fixed and relaunched before the next one could be seen.
 
 For a training run, liveness is not health. Each pass also checks whether it is
 learning, as `training-run-hygiene` describes, and reports a run that is not
-learning as a failure even though nothing crashed.
+learning as a failure even though nothing crashed. Read the latest shared
+stopping decision and actual learning rates. Flag stalled validation or
+premature decay while intervention is cheap. On exit report process status
+separately from convergence. Missing sign-off means provisional.
 
 ## References
 

@@ -30,6 +30,22 @@ collapse, checkpoint/resume integrity), and diagnose anything off with
 mechanisms). Give numbers with units and n, and compare replicates (folds,
 groups, seeds) against each other.
 
+Lead with **provisional** unless the shared controller found a validation
+plateau and the evidence below supports it. Report training health separately.
+A healthy run can still be improving. A stop request alone cannot establish
+convergence. Report the best and last development scores and steps, useful
+change, eligible checks since improvement, observed learning rates by group
+and reason training ended. Flag unavailable evidence explicitly.
+
+Sign off only for the exact run, phase, policy, trigger and best checkpoint
+you checked. Verify the development split, comparable measurements, adequate
+exposure and evidence of learning against the reference. Inspect the rate
+trajectory and actual updates for premature decay, a frozen model or a
+schedule reset. Hold sign-off for failed or pending required checks, continuing
+meaningful gains, collapse or unresolved doubts. Give one next action. The
+manager records the review and reruns the shared decision. Never sign off
+from a terminal checkpoint, test score or training loss alone.
+
 Classify each run as healthy, suspicious, or failing, and say which item drove
 that. For anything not healthy, name the smallest controlled check that would
 settle it (the training-audit skill has the menu). Lead with the verdicts;

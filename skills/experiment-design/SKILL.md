@@ -5,6 +5,27 @@ description: "Decide whether existing evidence is enough and design the smallest
 
 # Experiment design
 
+## Before recommending a clinical study
+
+Ask what would change for a patient or clinician if the prediction were
+perfect. Name who decides, when, what they already know, what they do today
+and which result could change that action. Consider the harm if the model
+is wrong. Compare against the best information available at that moment.
+If a routine test already answers the question, identify a specific gap
+in timing, availability or accuracy before proposing a replacement.
+
+Check the workflow behind any claim of saving effort. Are the proposed
+inputs actually easier to obtain for the intended patients? Distinguish
+data used for training, local adaptation, evaluation and clinical use.
+Check existing counts and reasons for missing outcomes before assuming a
+label shortage. A patient who never received a treatment has no observed
+response to it.
+
+If the value is scientific or operational, state that goal directly.
+Predicting response under one treatment alone cannot establish who would
+benefit more from an alternative. Surface the one assumption that could
+change the recommendation. These questions need no extra approval step.
+
 ## Start with what we can say today
 
 For a paper, ask what we can publish with the evidence we have. For a

@@ -35,6 +35,16 @@ When using this skill, report:
 - Ask what a hostile reviewer or careful labmate would object to first.
 - Prefer one concrete discriminative check over a vague list of worries.
 
+## Challenge clinical usefulness
+
+Ask what the clinician would do differently even with a perfect model.
+Would the same test or procedure still be necessary? What does the model
+add to routine care at the point of decision? Check whether the proposed
+shortage of data or staff time exists in the intended setting and whether
+the comparison measures that benefit. A gain in accuracy alone cannot
+establish improved care. Narrow the claim if the evidence supports only
+a research use.
+
 ## Good Skeptical Questions
 
 - Compared with what, exactly?

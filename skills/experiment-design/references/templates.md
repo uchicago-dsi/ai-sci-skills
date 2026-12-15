@@ -1,38 +1,32 @@
-# Experiment Design Templates
+# Examples of proportionate experiment design
 
-## Minimal Template
+## When the existing evidence is enough
 
-- Decision:
-- Hypotheses:
-- Baseline / control:
-- Proposed arms:
-- Predicted outcomes:
-- Readouts:
-- Stop rule:
-- Next move if positive:
-- Next move if negative:
+Changing image conversion reversed the model ranking on the same scans.
+We can report that observation for this scanner and show results for all
+scanners tested. We can't yet say which tissue features caused the reversal.
+That question can wait unless the paper makes a claim about those features.
 
-## Good Questions
+## When one comparison earns its cost
 
-- What decision am I trying to make?
-- Which hypotheses are still live?
-- What is the nearest baseline?
-- Which single change matters most?
-- What is the cheapest run that would kill the weak hypothesis?
-- What result would make me stop this line of work?
-- Which single visual would tell me fastest that the hypothesis is wrong?
+Two training recipes also used different image crops. To see whether the
+crop affects the deployed model, rescore one saved checkpoint with the
+alternative crop. Keep the images, conversion and endpoint fixed. Reuse
+the original scores for the paired comparison. A large shift would show
+sensitivity to the crop. A small, precise difference would weaken that
+explanation for this checkpoint. Neither result isolates the effect of
+cropping during training.
 
-## Strong Patterns
+## When a check is necessary
 
-- baseline + one targeted variation
-- one cheap pilot before broad launch
-- one slice/case/subset before whole-dataset run
-- one mechanism check before parameter sweep
+A candidate appears to win, but the baseline excluded failed conversions.
+Count those exclusions and compare the models on the same eligible exams.
+Report coverage alongside performance. If the scores can't be matched,
+show separate estimates and drop the claim that one model beat the other.
 
-## Anti-Patterns
+## When to stop spending
 
-- broad grid without a decision rule
-- multiple simultaneous changes per arm
-- no explicit control
-- readouts chosen after seeing the result
-- expensive run used to answer a cheap question
+A subgroup estimate favors the candidate but has a wide interval. Another
+training seed would reuse the same few participants. Report the uncertainty
+and keep the baseline. If the decision requires more independent events,
+identify a possible source and leave replication as follow-up work.

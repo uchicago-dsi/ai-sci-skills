@@ -1,4 +1,4 @@
 interface:
   display_name: "Decision Gates"
-  short_description: "Separate approved scientific gates from mechanical checks"
-  default_prompt: "Use $decision-gates to separate the scientific gate that needs approval from the mechanical checks, and scope this result to what was tested."
+  short_description: "Apply agreed rules and flag decisions that need approval"
+  default_prompt: "Use $decision-gates to apply existing commitments, distinguish routine work from new decisions, and explain what this result changes."

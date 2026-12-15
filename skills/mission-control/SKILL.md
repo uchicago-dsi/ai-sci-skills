@@ -1,6 +1,6 @@
 ---
 name: mission-control
-description: "Coordinate multiple long-running agents or workers while preserving the global goal, current evidence, and timely steering. Use when starting or resuming a manager lane, supervising tmux or managed agents, delegating parallel work, reconciling queued corrections, preventing workers from acting on stale direction, or serving as mission control across experiments, jobs, and implementation streams."
+description: "Coordinate multiple long-running agents or workers while preserving the global goal, current evidence, and timely steering. Use when starting or resuming a manager lane, checking acquisition or cohort coverage, supervising tmux or managed agents, delegating parallel work, reconciling queued corrections, preventing workers from acting on stale direction, or serving as mission control across experiments, jobs, and implementation streams."
 ---
 
 # Mission Control
@@ -208,18 +208,34 @@ page linked from the lane's existing records. Update it when the decision or
 supporting evidence materially changes; record lasting decisions in the existing
 notebook. Do not create a report for each tick.
 
-## Report Like Mission Control
+## Surface losses before reporting progress
 
-For each worker, report:
+At the first inventory and when a source, selection rule or population
+changes, compare the input population with what was selected and what
+actually arrived. Use cached counts or the existing processing pass. Check
+one breakdown likely to expose losses, such as year by source category,
+including unrecognized values. A successful job can process every selected
+record while the selection itself misses an entire group.
 
-1. state: healthy, waiting, stalled, failed, completed, or unknown;
-2. current owned task;
-3. strongest evidence and last progress point;
-4. any active correction or blocker;
-5. exact next action and intervention condition.
+Compare with a source independent of the filter when available. If only
+the selected list is visible, qualify coverage accordingly. Distinguish
+newly eligible records from those already held, queued or delivered.
+A net total can hide large additions and removals.
 
-Distinguish what the worker says from what mission control independently
-verified.
+Flag a disappearing group, unexplained drop, conflicting totals or possible
+split overlap as soon as it could change a decision. Give the observed
+counts, affected claim, immediate containment and who is checking it.
+Don't wait for a diagnosis. Reconcile revised counts with the earlier
+estimate and report what changed. Keep identifiers in protected records.
+
+## Report by decision
+
+Keep each worker's task, state, last evidence, blocker and next intervention
+in the existing work record. Distinguish reported progress from verified
+results. In a user update, group work by the question it answers. Lead with
+a correction or risk, then the finding and recommended action. Include
+worker detail when it explains a dependency or the user asks for it.
+One owner reports a shared issue and closes the loop when it changes.
 
 ## Compose With Other Skills
 

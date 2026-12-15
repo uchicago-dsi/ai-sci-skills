@@ -18,7 +18,7 @@ description: "Directly monitor long-running jobs or pipelines, classify them as 
 2. Define progress signals and their expected cadence before polling.
 3. Inspect scheduler or process state, then verify logs and expected artifacts.
 4. Classify the state and take only the proportionate next action.
-5. Report the evidence, wait for the next event or meaningful cadence, and repeat.
+5. Report meaningful changes and wait for the next event or planned check.
 
 - Continue until the terminal condition is met, the user stops monitoring, or a genuine blocker requires new authority or information.
 - Use native scheduler, process, log, and filesystem tools from the current session to classify state. Do not delegate classification to a separate monitoring subsystem.
@@ -26,15 +26,13 @@ description: "Directly monitor long-running jobs or pipelines, classify them as 
 - Preserve interventions and decision-changing results in the run README or routed lab notebook, not in a parallel monitoring ledger.
 - Do not spawn a persistent monitoring subagent unless the user explicitly requests delegated ownership.
 
-## Use This Output Contract
+## Keep operational evidence close to the run
 
-When using this skill, report:
-
-1. State: `healthy`, `waiting`, `stalled`, `failed`, `completed`, or `unknown`.
-2. Evidence: the strongest signals supporting that state.
-3. Last progress point: timestamp, counter, checkpoint, or artifact.
-4. Blocker or failure cause: if known.
-5. Next action: wait, recheck, inspect, cancel, restart, resubmit, or escalate.
+Track state, last progress, supporting evidence, blockers and next action
+in the existing run record. Surface failures that change the result,
+schedule or next decision promptly. For routine status questions, answer
+the question directly. Include the full operational detail for a debugging
+request or a handoff.
 
 ## Define Progress First
 
@@ -102,7 +100,7 @@ hospital account while two agents' transfers kept logging in.
 
 ## Report Like An Operator
 
-- Include exact evidence paths, timestamps, counters, and job or run IDs.
+- Keep exact paths, timestamps, counters and job IDs in the run record.
 - Distinguish "no recent evidence of progress" from "confirmed failure".
 - Make the next action explicit: wait, recheck, inspect logs, cancel, restart, resubmit, or escalate.
 - When handing off, say what you checked and what would trigger the next intervention.

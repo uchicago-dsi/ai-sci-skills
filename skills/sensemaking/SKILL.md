@@ -11,18 +11,12 @@ description: "Check whether findings make sense before trusting or reporting the
 - Use it whenever you are about to trust, summarize, or act on a finding.
 - Default question: does this result actually make sense, and if so, what should change because of it?
 
-## Use This Output Contract
+## Decide what the reader needs
 
-When using this skill, structure the reasoning as:
-
-1. Observation: what happened.
-2. Expected: what you thought would happen instead.
-3. Nearest reference: the baseline, sibling case, prior run, known-good path, or control.
-4. Best explanation: the most plausible mechanism right now.
-5. Falsifier: one observation that would seriously weaken that explanation.
-6. Decision impact: what changes, or why nothing changes.
-7. Baseline and scope: whether the nearest valid baseline remains active, and
-   exactly which delta was falsified, as `decision-gates` defines.
+Compare the observation with the expectation and nearest valid reference.
+Consider what could overturn the explanation. Lead with the consequence
+and the evidence needed to judge it. Put competing explanations in the
+reply when they would change the decision. Keep the rest in the analysis.
 
 ## Apply These Rules
 
@@ -56,6 +50,14 @@ When using this skill, structure the reasoning as:
 - If the finding is believable and consequential, state the changed plan.
 - If the finding is believable but not consequential, state that no plan change is warranted.
 - If the finding is not yet believable, state the next falsifier or sanity check.
+
+## Check what the denominator leaves out
+
+When a count supports a claim about completeness, start upstream of the
+selection rule. Reconcile source, selected and processed counts as described
+in `mission-control`. Two analyses can agree exactly on a filtered list
+while missing the same people. If the roster or source changed, describe
+the two counts separately until the overlap is known.
 
 ## Verify The Element Set Before Comparing Numbers
 

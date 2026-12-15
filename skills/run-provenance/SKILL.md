@@ -126,6 +126,26 @@ another host or unavailable locally, give its host and copyable path rather than
 implying a working local link. Generated READMEs must follow this convention in
 their producer, not through hand edits to generated files.
 
+## Clean Up Failed Starts When You Retry
+
+When fixing a failed launch, make cleanup part of the retry. Record the failed
+job, cause and fix outside its output directory. At the first successful retry
+check, delete disposable startup output by default. For training, verify the
+replacement passed the failing step and wrote a usable first checkpoint and
+metrics. A full training pass can take days. Elapsed time alone cannot tell
+you whether an attempt produced useful evidence.
+
+Inspect the exact failed directory. Retire stale watches and tracking references
+through their owners, then verify nothing still reads or writes there. Keep
+shared inputs, recovery state still needed, unique results, QC and evidence
+someone will cite, including negative results. If a later failure produced
+partial results, wait until the replacement reproduces everything needed.
+Respect project approval rules and source data protections.
+
+Delete only the verified disposable output, one run at a time. Record the
+deletion beside the failure. If a dependency prevents cleanup, name it and
+arrange a recheck when it clears. Do not archive disposable output.
+
 ## Write A README That Says How To Remake The Output
 
 Every experiment root, including an exploratory scheduled smoke, gets a
@@ -232,12 +252,3 @@ separate worktree and let the service's checkout change only by merge.
   commit, or archive. Reassess retained work when its stated use ends.
 - Do not rewrite or forcibly purge history merely to remove obsolete working copies
   or references.
-- Delete a failed run's output root once the run that replaces it has passed,
-  unless the project requires approval before deleting outputs: a root built from a broken mapping, a wrong config or a failed check carries
-  no evidence the passing run lacks, and keeping it beside the good one leaves a later
-  reader to work out which is real. Look first: confirm the failure is recorded (its
-  check output, the notebook or commit message saying why it failed), that nothing
-  live reads from the root, and that it holds no shared model or input a passing run
-  links to. Then delete it, one root per command, and log the deletion where the
-  failure is recorded. A root kept as evidence of the failure itself — a negative
-  result someone will cite — is not a failed run and stays.

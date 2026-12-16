@@ -1,6 +1,6 @@
 ---
 name: leakage-and-splits
-description: "Keep held-out data genuinely held out: assign split eligibility to whole source groups, count independent units rather than rows, and check whether a split was already exposed by earlier fitting. Use when defining, reusing, or claiming a train/validation/test split, or when reporting an n."
+description: "Prevent leakage, stratify whole source groups and count independent units. Distinguish prior use in unrelated runs from exposure that affects the current analysis. Use when defining, reusing, or claiming a train/validation/test split, or when reporting an n."
 ---
 
 # Leakage And Splits
@@ -8,6 +8,22 @@ description: "Keep held-out data genuinely held out: assign split eligibility to
 The vocabulary below is generic on purpose. A "source group" is whatever repeats:
 a participant, a site, an animal, a batch, a sensor, a time period, a physical
 specimen.
+
+## Priorities for a fresh split
+
+1. Prevent leakage in the current analysis. Keep linked visits and duplicates
+   together. Honor reserved test groups and frozen protocols. Check what
+   informed any reused weights, preprocessing, tuning or model selection.
+2. Among valid splits, prioritize the study's intended stratification.
+   Balance independent groups across the relevant strata.
+3. Use historical assignments only to break ties. When training from scratch,
+   a group used to train an unrelated model can move to validation or test
+   if that improves balance. Record the change and leave earlier runs intact.
+
+For example, if a new split would put nearly all cancer cases in training,
+move eligible whole patient groups to improve event balance, even if an
+unrelated model previously trained on them. If that model supplies the
+encoder for this study, its training history counts here too.
 
 ## Hold Out Whole Groups, Not Rows
 

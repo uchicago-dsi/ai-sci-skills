@@ -74,6 +74,10 @@ training. Reduce the number of variants first. Respect access limits, group
 splits and reserved confirmation data. Ask before shrinking an agreed cohort
 for resource reasons.
 
+For fresh splits, follow [leakage-and-splits](../leakage-and-splits/SKILL.md).
+Prevent current leakage first, then prioritize stratification over preserving
+assignments from unrelated runs.
+
 For an unverified path, use one small check of the specific behavior at risk,
 then proceed directly to the planned comparison. A few examples can expose a
 bug. Their scores can't establish a winner. Reuse successful checks unless a

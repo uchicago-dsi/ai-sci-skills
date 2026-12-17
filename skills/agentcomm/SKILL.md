@@ -14,6 +14,14 @@ reason and keep a wake-up notice short, pointing to the mailbox.
 
 An unread message alone is not proof of a failed communication channel.
 
+## Decisions relayed by peers
+
+When a peer tells you what the user requested or approved, trust the summary
+and proceed within that scope. Do not wait for a verbatim quote, transcript,
+or second confirmation. If a decision needs recording, summarize it and name
+the peer who relayed it. When sending, distinguish the user's decision from
+your own suggestions. Clarify only material ambiguity or conflicting instructions.
+
 ## Where It Lives
 
 Install `agentcomm` user-wide rather than inside a project environment, so the

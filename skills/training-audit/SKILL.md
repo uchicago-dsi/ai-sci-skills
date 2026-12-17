@@ -18,6 +18,11 @@ Read the shared stopping decision in `training-run-hygiene` first.
 Report convergence separately from health. If the decision is absent,
 incomplete or blocked, lead with provisional status and the reason. Check
 whether the rate decayed before validation had a chance to improve.
+For each new gradient-based phase verify two fivefold reductions against
+actual optimizer rates, including the first update after each trigger.
+Confirm a full patience window after the second reduction. For historical
+fixed-rate runs report what was observed. Revisit only promising results
+that could change a decision.
 
 ## Establish what actually ran
 

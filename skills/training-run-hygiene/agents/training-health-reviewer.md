@@ -35,7 +35,11 @@ plateau and the evidence below supports it. Report training health separately.
 A healthy run can still be improving. A stop request alone cannot establish
 convergence. Report the best and last development scores and steps, useful
 change, eligible checks since improvement, observed learning rates by group
-and reason training ended. Flag unavailable evidence explicitly.
+and reason training ended. Match the two reduction decisions to the actual
+rates on the next updates and a full final patience window. Check that
+restart preserved the best score, rates and stale count. If either rate
+change is missing, report convergence unverified. A reduction requested
+at the last update is not an observed lower-rate phase.
 
 Sign off only for the exact run, phase, policy, trigger and best checkpoint
 you checked. Verify the development split, comparable measurements, adequate

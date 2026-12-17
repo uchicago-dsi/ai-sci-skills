@@ -98,6 +98,23 @@ across managers. Do not implement patience in a project script or ask the
 user to notice a flat curve. Verify the actual stop and reporting path on
 saved or small inputs before spending the training budget.
 
+For each new gradient-based fit, require two learning-rate reductions
+before a plateau can end the phase. After warmup, each full development
+patience window without meaningful improvement divides every active rate
+by five. Reset the stale count, preserve the optimizer and global best,
+and continue. Only a third full stall requests stopping. Hold the rate
+between decisions. Frozen reproductions retain their original protocol.
+Closed-form fits and fixed clustering algorithms use their own diagnostics.
+
+Verify use at the trainer, including each transfer phase. At launch record
+the loaded helper revision or digest, the trainer call site and the
+validation schedule. Check that the trainer applies the decision before
+another update and restores it on resume. At the first actual reduction,
+verify the next applied rates against the saved decision. If the run ends
+there, report that the reduction is unobserved. A config flag, a saved
+best model or a skill link alone cannot establish convergence. Use the
+existing run log for this evidence. No new monitoring service is needed.
+
 - Choose one development metric that answers the question. Group repeated
   visits and keep test data out of selection. For self-supervision use an
   eligible held-out proxy or a fixed development probe. Freeze its definition,
@@ -116,7 +133,7 @@ saved or small inputs before spending the training budget.
   resume or mix objectives across phases. A new phase needs its own rule.
 - Run the health review below before accepting a plateau. Show status,
   best and latest development values and steps, patience used, learning
-  rates and stop reason together in the tracker. Only a reviewed validation
+  rates, reduction steps, next rates and stop reason together in the tracker. Only a reviewed validation
   plateau supports a final result for that metric and recipe. It cannot
   prove global optimality or replace independent evaluation.
 
@@ -130,7 +147,7 @@ before claiming one model beats another.
 
 By default, validation runs in a separate process from training, consuming immutable,
 atomically published checkpoints. The training loop publishes durable requests
-and continues; it does not run downstream fitting or evaluation inline. Separate
+and synchronizes on each due stopping decision before advancing past it; it does not run downstream fitting or evaluation inline. Separate
 processes may share an allocation when resources permit, but must not duplicate
 the scientific validation implementation or change its fixed settings.
 

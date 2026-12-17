@@ -5,6 +5,11 @@ import math
 import sys
 
 
+# Each phase gets two lower-rate opportunities to improve before stopping.
+REDUCTIONS = 2
+FACTOR = 0.2
+
+
 def number(x):
     return type(x) in (int, float) and math.isfinite(x)
 
@@ -48,15 +53,16 @@ def decide(*, policy, records, step, ended, reviewed_step=None):
         or sorted(set(steps)) != steps
         or type(start) is not int
         or start not in steps
-        or len(steps) - steps.index(start) <= patience
+        or len(steps) - steps.index(start) <= (REDUCTIONS + 1) * patience
         or not floors
         or any(not number(x) or x < 0 for x in floors.values())
     ):
         raise ValueError("Invalid development policy or too few scheduled evaluations")
+    scheduled = set(steps)
     by_step = {}
     for row in records:
         i = row["step"]
-        if type(i) is not int or i not in steps or i > step or i in by_step:
+        if type(i) is not int or i not in scheduled or i > step or i in by_step:
             raise ValueError("Duplicate, future or unscheduled validation")
         by_step[i] = row
 
@@ -68,10 +74,11 @@ def decide(*, policy, records, step, ended, reviewed_step=None):
         best_score=None,
         stale=0,
         trigger=None,
+        reductions=[],
+        next_lr=None,
     )
     direction = 1 if policy["mode"] == "max" else -1
     anchor = best = None
-    at_floor = dict.fromkeys(floors, 0)
     for i in steps:
         if i > step:
             break
@@ -87,6 +94,12 @@ def decide(*, policy, records, step, ended, reviewed_step=None):
             raise ValueError("Nonfinite validation metric")
         if i < start or result["stop"]:
             continue
+        # The declared schedule controls warmup. Once eligible, every receipt
+        # must also agree with the preceding decision, even after a restart.
+        if result["next_lr"] is None:
+            result["next_lr"] = dict(row["expected_lr"])
+        else:
+            check_rates(row["lr"], result["next_lr"], floors)
         score = direction * row["score"]
         if best is None or score > best:
             best = score
@@ -94,22 +107,31 @@ def decide(*, policy, records, step, ended, reviewed_step=None):
         if anchor is None or (score > anchor and score - anchor >= delta):
             anchor = score
             result["stale"] = 0
-            at_floor = dict.fromkeys(floors, 0)
         else:
             result["stale"] += 1
-            for group, floor in floors.items():
-                at_floor[group] += int(
-                    math.isclose(row["lr"][group], floor, rel_tol=1e-6)
-                )
-            if result["stale"] >= patience:
+            if result["stale"] < patience:
+                continue
+            if len(result["reductions"]) == REDUCTIONS:
                 result.update(stop=True, trigger=i)
+                continue
+            proposed = {k: lr * FACTOR for k, lr in result["next_lr"].items()}
+            blocked = [k for k, lr in proposed.items() if lr <= floors[k]]
+            if blocked:
+                return dict(
+                    result,
+                    status="review_learning_rate",
+                    groups=blocked,
+                    stop=True,
+                    trigger=i,
+                )
+            result["reductions"].append(i)
+            result.update(stale=0, next_lr=proposed)
     if not result["stop"]:
         if ended or step >= steps[-1]:
             result["status"] = "inconclusive_limit_or_interruption"
+        elif result["reductions"] and result["reductions"][-1] == step:
+            result["status"] = "reduce_lr"
         return result
-    suspect = [g for g, n in at_floor.items() if n == patience]
-    if suspect:
-        return dict(result, status="review_learning_rate", groups=suspect)
     if not ended:
         return dict(result, status="stop_requested")
     if type(reviewed_step) is not int or reviewed_step != result["trigger"]:

@@ -179,6 +179,21 @@ no work.
 The test is whether a first-time reader stops or re-reads. If a cut makes them
 stop, it was not a cut.
 
+## Cut caveats that do no work
+
+On every pass, ask of each caveat: **would removing it change the reader's
+understanding, decision or next action?** If not, cut it.
+
+Remove obvious workflow facts, generic uncertainty, hypothetical objections the
+reader hasn't raised, and repeated reminders of the same limitation. Examples:
+"budget exhaustion does not mean completion," "a plan is not an executed run,"
+and "no method guarantees success." Do not replace them with shorter disclaimers.
+
+Keep qualifications that change the claim: "13 training patients" limits an
+accuracy result; "the input files are missing" changes the next action. Preserve
+units, denominators and scientific uncertainty that affects interpretation.
+State each material limitation once, beside the claim or action it qualifies.
+
 ## Never open a sentence with a digit
 
 A sentence begins with a word, in every register. `49 examinations were
@@ -249,11 +264,10 @@ verbatim quotations or literal prompts unless the user includes them explicitly.
 
 ## Finish
 
-No audit report unless asked. Return the revised material or name the files
-changed, name the register you applied, then a brief summary of the most
-consequential edits. Say which
-passages you left alone because changing them would alter meaning, and name any
-term you kept along with why the audience needs it.
+Return the revised material or name the edited files and register. Summarize the
+consequential changes briefly. Mention an unresolved wording choice only when it
+needs the author's decision; omit inventories of unchanged passages, explanations
+of ordinary retained terms, and stock caveats. Give an audit report only if asked.
 
 Adapted from Pedro H. C. Sant'Anna's `humanize` skill in
 `pedrohcgs/claude-code-my-workflow` at commit

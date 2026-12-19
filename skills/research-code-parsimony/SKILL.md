@@ -144,6 +144,26 @@ scientific artifact is not disposable: integrate it into the owning module and
 record its invocation/provenance. Apply the same cleanup to delegated workers
 before their changes are integrated.
 
+## Check new copies in the diff
+
+When adapting an existing experiment, start from the closest working
+caller. Identify what changes scientifically and keep shared behavior
+in its existing implementation. A new experiment name is not a reason
+to copy the training loop, cohort selection, scoring or reporting.
+
+Before committing, compare the added blocks with that caller and its
+dependencies. Review new matches in the project's existing duplication
+report when available. Check a distinctive calculation or decision in
+the changed code even if names, constants or formatting differ. Use a
+targeted comparison for small changes. A full repository scan belongs
+in maintenance.
+
+When two paths must change together, share the implementation and verify
+both callers on a known input. If they must remain independent, explain
+the concrete difference in the change description, such as a frozen
+reference or incompatible endpoint. Preserve protected copies. Reject
+cosmetic rewrites that only make a detector miss the match.
+
 ## Prefer One Owner To Several Copies
 
 - Before adding helpers, loaders, writers, metrics, plots, path builders, cache

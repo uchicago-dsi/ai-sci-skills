@@ -177,6 +177,25 @@ After validation, commit the completed pass before reporting final status.
 - If validation fails and cannot be fixed quickly, do not commit a broken pass unless the user explicitly asks for a checkpoint; report the failure and leave the diff unstaged or clearly scoped.
 - Keep any real pre-pass checkpoint and the post-pass change commit separate so future agents can diff exactly what the pass did. When no real pre-pass checkpoint is needed, use the recorded starting `HEAD` as the before boundary.
 
+## Track recurring duplication
+
+For ongoing maintenance, append one dated row per substantive pass to the
+existing project record. Use a pinned local tool and the same tracked
+source set for each comparison. Keep the command, version, exclusions,
+minimum match size and counting convention beside the first row. Record
+commit, analyzed files and lines, matched lines and percentage, new and
+removed matches, and the count of frequently edited complex functions
+over the eligible total. Mark changes in scope or tool version and remeasure
+the common baseline. Separate the pass's own effect from other commits.
+
+Trace the largest or most consequential new matches to the change that
+introduced them. Compare callers to distinguish avoidable duplication,
+intentional independent controls and incidental similarities. Determine
+why the author missed an existing implementation or needed another path.
+Take one corrective action at the source and check whether that type of
+copy recurs next time. Prioritize divergent scientific decisions over
+raw line counts. A detector match alone never authorizes removal.
+
 ## Report
 
 Lead with the maintenance result:
